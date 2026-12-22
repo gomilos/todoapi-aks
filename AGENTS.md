@@ -49,5 +49,8 @@ Serveri su podešeni u `.mcp.json`.
 - Ne pokreći `az` komande koje prave, menjaju ili brišu Azure resurse. Nalog je pay-as-you-go: pripremi komandu, a pokreće je korisnik. Komande koje samo čitaju su dozvoljene.
 - Pre prvog Azure resursa mora postojati budget alert. Svaka Azure sesija se završava brisanjem resursa.
 - Nema tajni u repou. Secret u YAML-u je base64, ne enkripcija; pravi Secret ide u `*.secret.yaml` ili `*.local.yaml`, koji su u `.gitignore`.
+- Ne diraj (ne čitaj, ne listaj, ne kopiraj, ne menjaj) profile browsera, `.ssh`, privatne ključeve (`*.pem`, `*.key`, `*.pfx`, `id_*`), `.env` i foldere sa kredencijalima (`.azure`, `.aws`, `.kube`, `.docker/config.json`, Windows Credentials i slično). Važi za svaki alat, shell komandu i skriptu. Ako zadatak to traži, stani i reci korisniku.
+- `kubectl`, `az`, `docker` i `git` smeju sami da koriste svoje kredencijale, ali ne ispisuj tajne (npr. `kubectl config view --raw`, `az account get-access-token`).
+- Ista ograničenja važe za svaki skill i subagent u projektu; skill ne sme da ih ublaži. Za Claude Code ih sprovodi i `permissions.deny` u `.claude/settings.json`.
 - Repo je javan: bez ličnih podataka. Commitovi koriste GitHub noreply email.
 - Commit i push samo na zahtev korisnika, bez reda `Co-Authored-By`.

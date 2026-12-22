@@ -65,6 +65,9 @@ Najnoviji unos ide na vrh. Za svaki dan: šta je urađeno, šta je zapelo i šta
 
 ### 2026-12-22
 
+- U `docs/Kubernetes_osnove.md` dodato od čega se sastoji klaster (control plane, node, pod) i šta se desi posle `kubectl apply`, sa Mermaid dijagramima.
+- U `docs/Kubernetes_osnove.md` dodato kako Namespace, Deployment i Service rade zajedno i objašnjenje upozorenja „No CPU limit specified".
+- Agentima i skill-ovima zabranjen pristup profilima browsera, SSH-u, ključevima i kredencijalima (`AGENTS.md` i `.claude/settings.json`).
 - Uporeden ovaj plan sa strožim POC-om (url-shortener, Postgres, Bicep, Helm, superpowers). Za početak ostaje TodoApi.
 - POC dokumenti premešteni u zaseban folder `url-shortener-aks`, za kasniji poseban repo.
 - Iz POC-a preuzeta pravila: budget alert pre prvog Azure resursa, Azure resurse pravi čovek, bez taga `latest`, non-root kontejner, obavezni `resources` i probe.
@@ -85,3 +88,6 @@ Najnoviji unos ide na vrh. Za svaki dan: šta je urađeno, šta je zapelo i šta
 | 2026-12-21 | Podaci za sada ostaju u memoriji | Fokus je na infrastrukturi; baza se dodaje ako zatreba |
 | 2026-12-22 | TodoApi pre url-shortener POC-a | Jedna nova stvar u isto vreme: prvo Kubernetes i Azure, pa SDD proces i baza |
 | 2026-12-22 | Readiness i liveness na istom `/health` | Aplikacija nema bazu ni drugu zavisnost, pa za sada nema razlike između „spremna“ i „živa“ |
+| 2026-12-22 | Zabrana pristupa kredencijalima i u `AGENTS.md` i u `.claude/settings.json` | Tekst važi za sve agente i skill-ove, a `deny` pravila ga tehnički sprovode u Claude Code-u |
+| 2026-12-22 | Bez CPU limita, samo `requests.cpu` i limit za memoriju | CPU limit usporava aplikaciju i kad je node slobodan; upozorenje editora se svesno ignoriše |
+| 2026-12-22 | U dokumentaciji su sopstveni Mermaid dijagrami, a slajdovi iz `docs/images/` ipak idu u repo | Odluka korisnika; prvobitno su bili u `.gitignore` jer su materijal sa kursa |

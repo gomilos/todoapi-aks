@@ -1,12 +1,15 @@
-﻿bin/
+# Build
+bin/
 obj/
+TestResults/
 .vs/
+*.user
+
+# Tajne i lokalna podesavanja (ne objavljivati)
+.env
+*.local.yaml
+*.secret.yaml
+.claude/settings.local.json
 
 # Materijali sa kursa (ne objavljivati)
 *.zip
-
-# Lokalne tajne i podesavanja
-.env
-*.secret.yaml
-*.user
-.claude/

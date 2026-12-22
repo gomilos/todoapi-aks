@@ -142,6 +142,15 @@ Kubelet ne bira node (to radi scheduler) i ne pravi zamenu za obrisan pod (to ra
 
 Zato `kubectl apply` završi odmah, a podovi postanu spremni tek malo kasnije.
 
+Ceo tok na jednoj slici, na primeru Deployment-a `web` sa 3 replike:
+
+![Tok od kubectl apply preko API servera, etcd-a, controller manager-a i scheduler-a do kubelet-a na node-ovima; Node 3 je otkazao](images/kako-radi-kubernetes.png)
+
+Slika prikazuje i otkaz: Node 3 ne radi, pa controller manager vidi „want 3, have 2“ i traži novi pod, koji dobija mesto na Node 2.
+Kod nas je to drugačije: postoji samo jedan node, pa zamena ne bi imala gde da se pokrene.
+
+Autor slike: System Design Lab (objava na LinkedIn-u).
+
 Komande za pregled:
 
 ```powershell
@@ -280,9 +289,107 @@ Izvor: [Resource Management for Pods and Containers](https://kubernetes.io/docs/
 | Vrati prethodnu verziju | `kubectl rollout undo deploy/todoapi -n training` |
 | Objašnjenje polja | `kubectl explain deployment.spec.replicas` |
 
-Port-forward ovde pretpostavlja da Service sluša na portu 80. Vezuje se za **jedan** pod, pa ne pokazuje raspodelu saobraćaja.
-
 **Pre `apply` i `delete` proveri kontekst.** Kad dodamo AKS, ista komanda može da ode na pogrešan klaster.
+
+### Pristup aplikaciji: `port-forward`
+
+Podovi i kontejneri su podrazumevano dostupni samo unutar klastera. `kubectl port-forward` pravi privremeni tunel od tvog računara do jednog poda. Služi za razvoj i proveru, a radi dok je komanda pokrenuta.
+
+```text
+kubectl port-forward <tip>/<ime> <lokalni port>:<port u klasteru> -n <namespace>
+```
+
+Cilj može da bude pod ili Service:
+
+| | Preko poda | Preko Service-a |
+| --- | --- | --- |
+| Komanda | `kubectl port-forward pod/<pod> 8080:8080 -n training` | `kubectl port-forward svc/todoapi 8080:80 -n training` |
+| Desni port | port kontejnera (`8080`) | port Service-a (`80`), koji se preko `targetPort` prevodi u 8080 |
+| Ime | menja se kad pod bude zamenjen | stalno |
+| Kad koristiti | kad je važno koji je pod | za običan pristup aplikaciji |
+
+U oba slučaja aplikacija je na `http://localhost:8080`.
+
+- **Zašto `svc/todoapi`:** `svc` je skraćenica za `service`, a `todoapi` je `metadata.name` iz `k8s/service.yaml`. Bez tipa se podrazumeva pod, a pod sa imenom `todoapi` ne postoji.
+- **Zašto se u primerima često vidi `[name-of-pod] 8080:80`:** tamo kontejner sluša na portu 80 (npr. nginx). Naš sluša na 8080, pa je za pod ispravno `8080:8080`.
+- **Nema raspodele saobraćaja:** i preko Service-a `kubectl` izabere **jedan** pod i drži se njega.
+- **Ako taj pod nestane,** tunel se prekida i komanda mora ponovo da se pokrene.
+
+#### Provera kroz tunel
+
+Dok `port-forward` radi u jednom terminalu, u drugom pozovi aplikaciju:
+
+```powershell
+curl.exe http://localhost:8080/         # pozdrav
+curl.exe http://localhost:8080/health   # {"status":"healthy"}
+curl.exe http://localhost:8080/todos    # lista stavki, [] dok je prazna
+```
+
+Dodavanje stavke:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/todos -ContentType "application/json" -Body '{"title":"Prvi todo"}'
+```
+
+- **Zašto `curl.exe`:** u PowerShell-u 5.1 je `curl` alias za `Invoke-WebRequest`, a to je druga komanda.
+- **Zašto `Invoke-RestMethod` za JSON:** PowerShell 5.1 kvari navodnike u JSON-u kad ga prosleđuje programu kao što je `curl.exe`.
+
+Izvor: [kubectl port-forward](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/)
+
+### Brisanje poda i Deployment-a
+
+| Komanda | Šta se desi |
+| --- | --- |
+| `kubectl delete pod <pod> -n training` | Pod nestaje, ali ReplicaSet odmah pravi novi, sa novim imenom |
+| `kubectl delete deployment todoapi -n training` | Brišu se Deployment, njegov ReplicaSet i svi podovi. Service i namespace ostaju |
+
+- **Da podovi nestanu trajno,** briše se Deployment, a ne pod.
+- **Da se Deployment vrati,** ponovo pokreni `kubectl apply -f k8s/`.
+- **Podaci:** todo stavke su u memoriji poda, pa ih briše i jedna i druga komanda.
+- **Pod bez Deployment-a** se ne vraća kad se obriše. Takav pod pravi `kubectl run`, dok Deployment pravi `kubectl create deployment` ili manifest.
+
+Izvor: [kubectl for Docker Users](https://kubernetes.io/docs/reference/kubectl/docker-cli-to-kubectl/)
+
+### Ogled: dva poda, dve liste
+
+TodoApi čuva stavke u memoriji, pa svaki pod ima svoju listu. Da se to vidi, otvaramo tunel do svakog poda posebno. Zato je cilj `pod/<ime>`, a ne `svc/todoapi`.
+
+1. Uzmi imena podova. Oba treba da budu `1/1`.
+
+   ```powershell
+   kubectl get pods -n training
+   ```
+
+2. Otvori dva tunela, svaki u svom terminalu. Lokalni portovi moraju da budu različiti, a port kontejnera je isti.
+
+   ```powershell
+   kubectl port-forward pod/<prvi-pod> 8081:8080 -n training
+   ```
+
+   ```powershell
+   kubectl port-forward pod/<drugi-pod> 8082:8080 -n training
+   ```
+
+3. U trećem terminalu dodaj stavku samo u prvi pod, pa uporedi liste.
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri http://localhost:8081/todos -ContentType "application/json" -Body '{"title":"Samo u prvom podu"}'
+   curl.exe http://localhost:8081/todos   # stavka je tu
+   curl.exe http://localhost:8082/todos   # nema je; [] ako je lista bila prazna
+   ```
+
+- **Šta to znači za korisnika:** preko Service-a zahtevi mogu da odu na različite podove, pa bi stavku čas video, čas ne.
+- **Rešenje:** podaci koje podovi dele, ili koji treba da prežive restart, idu van poda, npr. u bazu.
+
+### Skraćenica `k`
+
+Da `k get pods` radi isto što i `kubectl get pods`, u PowerShell profil (`$PROFILE.CurrentUserAllHosts`) ide red:
+
+```powershell
+Set-Alias -Name k -Value kubectl
+```
+
+Profil je skripta, pa se učitava samo ako execution policy dozvoljava skripte. Ako je `Restricted`, jednom pokreni `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` i otvori novi terminal.
 
 ## Kad nešto ne radi
 

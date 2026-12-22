@@ -9,6 +9,17 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| Ogled: stavka dodata u jedan pod vidi se na `8081`, a drugi pod na `8082` vraća `[]`; faza 1 završena | Potvrđeno da svaki pod ima svoju memoriju, pa zajednički podaci moraju da budu van poda |
+| U `docs/Kubernetes_osnove.md` dodat postupak za ogled sa dva poda i dve liste | Da ogled može da se ponovi i da bude jasno zašto podaci ne treba da ostanu u memoriji poda |
+| U `docs/Kubernetes_osnove.md` dodata slika celog toka od `kubectl apply` do pokrenutog poda | Da se svi delovi klastera i otkaz node-a vide na jednom mestu; slika je isečena da u javni repo ne uđe tuđi profil |
+| Ogled: obrisan pod `k47kn`, ReplicaSet je odmah napravio `ss82n`; `port-forward` tunel je pukao | Da se vidi da Deployment sam vraća broj podova, a da tunel ne prelazi na drugi pod |
+| Aplikacija otvorena preko `kubectl port-forward svc/todoapi 8080:80`: `/`, `/health` i `/todos` odgovaraju, dodata prva stavka | Potvrđeno da Service nalazi podove i da API radi u klasteru |
+| U odeljak o `port-forward` u `docs/Kubernetes_osnove.md` dodate komande za pozivanje aplikacije | Da provera kroz tunel bude na istom mestu kao i komanda koja ga otvara |
+| U `docs/Kubernetes_osnove.md` dodato brisanje poda i Deployment-a | Da bude jasno zašto se obrisan pod vraća, pre ogleda sa brisanjem poda iz faze 1 |
+| U `docs/Kubernetes_osnove.md` dodat odeljak o `port-forward`: pod ili Service i koji port ide uz koji cilj | Da bude jasno zašto koristimo `svc/todoapi 8080:80`, a u primerima se često vidi ime poda |
+| Dodat alias `k` za `kubectl` u PowerShell profil (van repoa) i opisan u `docs/Kubernetes_osnove.md` | Kraće kucanje komandi |
+| Prvi deploy na lokalni klaster: oba poda su `Running` i `1/1`, bez restarta | Potvrđeno da klaster vidi lokalni image `todoapi:v1` i da readiness proba prolazi |
+| Zapisan postupak za prvi deploy (ispod tabele) | Da se zna šta se očekuje na svakom koraku i gde gledati ako zapne |
 | Dnevnik premešten iz `Steps TODO.md` u ovaj fajl | Plan ostaje kratak, a uz svaku izmenu sada stoji i razlog |
 | Slajdovi iz `docs/images/` dodati u repo | Odluka korisnika; dokumentacija i dalje koristi sopstvene Mermaid dijagrame |
 | U `docs/Kubernetes_osnove.md` dodato od čega se sastoji klaster, šta radi koji deo i šta se desi posle `kubectl apply` | Da pre prvog deploy-a bude jasno koji deo šta radi, pa se greška lakše nađe |
@@ -19,6 +30,53 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 | Iz POC-a preuzeta pravila: budget alert pre prvog Azure resursa, Azure resurse pravi čovek, bez taga `latest`, non-root kontejner, obavezni `resources` i probe | Nalog je pay-as-you-go, pa greška košta; ostala pravila čine deploy predvidljivijim i bezbednijim |
 | POC dokumenti premešteni u zaseban folder `url-shortener-aks` | POC kasnije dobija poseban repo, a ovaj ostaje samo za TodoApi |
 | Ovaj plan upoređen sa strožim POC-om (url-shortener, Postgres, Bicep, Helm, superpowers); za početak ostaje TodoApi | Jedna nova stvar u isto vreme: prvo Kubernetes i Azure, pa SDD proces i baza |
+
+### Postupak za prvi deploy
+
+1. Proveri kontekst. Mora da piše `docker-desktop`; ako piše nešto drugo, stani.
+
+   ```powershell
+   kubectl config current-context
+   ```
+
+2. Primeni namespace, pa ostalo. Namespace ide prvi jer ostali objekti ne mogu da nastanu dok on ne postoji.
+
+   ```powershell
+   kubectl apply -f k8s/namespace.yaml
+   kubectl apply -f k8s/
+   ```
+
+   Druga komanda ponovo prolazi i kroz `namespace.yaml`, što ne smeta: `apply` menja samo razliku između željenog i postojećeg stanja. Očekivan izlaz:
+
+   ```text
+   namespace/training unchanged
+   deployment.apps/todoapi created
+   service/todoapi created
+   ```
+
+3. Prati podove dok oba ne budu `Running` i `1/1`. `Ctrl+C` prekida samo praćenje, podovi rade dalje.
+
+   ```powershell
+   kubectl get pods -n training -w
+   ```
+
+   Tipičan tok: `Pending` → `ContainerCreating` → `Running 0/1` → `Running 1/1`. Kod `0/1` kontejner radi, ali readiness proba na `/health` još nije prošla, pa mu Service ne šalje saobraćaj.
+
+Ako zapne:
+
+| Status | Verovatan uzrok |
+| --- | --- |
+| `ErrImagePull` ili `ImagePullBackOff` | Klaster ne vidi `todoapi:v1`; proveri sa `docker images todoapi` |
+| `CreateContainerConfigError` | Često `runAsNonRoot`: image radi kao root ili korisnik nije naveden brojem |
+| `CrashLoopBackOff` | Aplikacija pada pri startu ili je liveness proba stalno restartuje |
+| `Running`, ali ostaje `0/1` | Readiness proba ne prolazi |
+
+Detalji o grešci (Events su na dnu izlaza prve komande):
+
+```powershell
+kubectl describe pod -n training -l app=todoapi
+kubectl logs -n training -l app=todoapi
+```
 
 ## 2026-12-21
 

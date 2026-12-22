@@ -4,8 +4,15 @@ Ovde su plan po fazama i odluke.
 Šta je urađeno i zašto piše u [dnevniku izmena](CHANGES.md).
 Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md).
 
-**Trenutno:** faza 1, lokalni Kubernetes.
-**Sledeći korak:** primeniti manifeste iz `k8s/` i otvoriti aplikaciju preko `kubectl port-forward`.
+**Trenutno:** faza 2, konfiguracija i greške (faza 1 završena 2026-12-22).
+
+**Sledeći korak** (najnoviji na dnu, urađeni ostaju kao istorija):
+
+- [x] Primeniti manifeste iz `k8s/`
+- [x] Otvoriti aplikaciju preko `kubectl port-forward`
+- [x] Ogled sa brisanjem poda
+- [x] Ogled sa dve odvojene liste todo stavki
+- [ ] ConfigMap za `APP_GREETING`
 
 ## Koraci
 
@@ -18,13 +25,13 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 
 ### Faza 1: Lokalni Kubernetes
 
-- [ ] Namespace `training`
-- [ ] Deployment sa 2 replike
-- [ ] Service i pristup aplikaciji preko `kubectl port-forward`
-- [ ] Readiness i liveness probe na `/health`
-- [ ] Resource requests i limits
-- [ ] Ogled: obrisati pod i videti da nastaje novi
-- [ ] Ogled: videti da svaki pod ima svoju listu todo stavki
+- [x] Namespace `training`
+- [x] Deployment sa 2 replike
+- [x] Service i pristup aplikaciji preko `kubectl port-forward`
+- [x] Readiness i liveness probe na `/health`
+- [x] Resource requests i limits
+- [x] Ogled: obrisati pod i videti da nastaje novi
+- [x] Ogled: videti da svaki pod ima svoju listu todo stavki
 
 ### Faza 2: Konfiguracija i greške
 

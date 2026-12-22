@@ -1,0 +1,6 @@
+# Namespace odvaja nase vezbe od ostatka klastera.
+# Brisanjem namespace-a brise se i sve sto je u njemu.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: training

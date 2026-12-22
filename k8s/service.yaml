@@ -1,0 +1,16 @@
+# Service daje stalno ime (todoapi) i adresu ispred podova koji se menjaju.
+# Tip ClusterIP: dostupan samo unutar klastera. Spolja pristupamo preko port-forward.
+apiVersion: v1
+kind: Service
+metadata:
+  name: todoapi
+  namespace: training
+spec:
+  type: ClusterIP
+  # Zahtev ide podovima sa ovom labelom.
+  selector:
+    app: todoapi
+  ports:
+    - name: http
+      port: 80          # port Service-a
+      targetPort: http  # imenovani port kontejnera (8080)

@@ -1,0 +1,59 @@
+# Deployment kaze: "zelim 2 kopije TodoApi". Kubernetes pravi ReplicaSet,
+# a ReplicaSet pravi podove i zamenjuje svaki koji nestane.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todoapi
+  namespace: training
+  labels:
+    app: todoapi
+spec:
+  replicas: 2
+  # Po ovoj labeli Deployment prepoznaje "svoje" podove.
+  # Mora da se poklopi sa template.metadata.labels ispod.
+  selector:
+    matchLabels:
+      app: todoapi
+  # Sablon po kome nastaje svaki pod.
+  template:
+    metadata:
+      labels:
+        app: todoapi
+    spec:
+      securityContext:
+        # Kubernetes odbija da pokrene kontejner ako bi radio kao root.
+        # Image vec radi kao korisnik 1654 (USER $APP_UID u Dockerfile-u).
+        runAsNonRoot: true
+      containers:
+        - name: todoapi
+          # Lokalni image. Docker Desktop klaster vidi image-e iz Docker-a,
+          # pa ne treba registry. Tag nije "latest", pa je podrazumevani
+          # imagePullPolicy IfNotPresent: koristi lokalni image, ne vuce ga.
+          image: todoapi:v1
+          ports:
+            - name: http
+              containerPort: 8080
+          # requests: koliko scheduler rezervise na node-u.
+          # limits: gornja granica. Preko memorije kontejner se gasi (OOMKilled).
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          # Readiness: da li pod moze da prima zahteve? Ako ne, Service mu ne salje saobracaj.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          # Liveness: da li je aplikacija zaglavljena? Ako ne odgovara 3 puta zaredom, restart.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false

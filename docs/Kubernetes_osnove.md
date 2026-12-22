@@ -206,6 +206,46 @@ Namespace "training"
 | NodePort | preko porta na svakom node-u |
 | LoadBalancer | preko spoljne adrese; na AKS-u Azure pravi load balancer |
 
+### Portovi: 80 na Service-u, 8080 u kontejneru
+
+Aplikacija u podu sluša na portu **8080**, a Service prima zahteve na portu **80** i prosleđuje ih na 8080 jednog od spremnih podova.
+
+```text
+drugi pod u klasteru
+      │  http://todoapi        (za http se podrazumeva port 80)
+      ▼
+Service "todoapi"              port: 80
+      │  targetPort: http  →  port sa imenom "http" u podu = 8080
+      ├──────────────┐
+      ▼              ▼
+Pod 1 :8080     Pod 2 :8080    (zahtev ide samo jednom od njih)
+```
+
+| Gde | Podešavanje | Šta radi |
+| --- | --- | --- |
+| `Dockerfile` | `ASPNETCORE_HTTP_PORTS=8080` | Određuje na kom portu aplikacija stvarno sluša |
+| `k8s/deployment.yaml` | `name: http`, `containerPort: 8080` | Daje tom portu ime `http`. Sam ne otvara port i ne menja gde aplikacija sluša |
+| `k8s/service.yaml` | `port: 80` | Port na kom drugi zovu Service |
+| `k8s/service.yaml` | `targetPort: http` | Port u podu na koji Service šalje. Može i broj: `targetPort: 8080` |
+
+- **Zašto 80 na Service-u:** to je standardni HTTP port, pa se piše `http://todoapi`, bez broja porta. Kratko ime radi iz istog namespace-a, a iz drugog je `http://todoapi.training`.
+- **Zašto 8080 u kontejneru:** kontejner ne radi kao root, a portovi ispod 1024 tradicionalno traže veća prava.
+- **Zašto ime umesto broja u `targetPort`:** ako aplikacija pređe na drugi port, menjaju se `Dockerfile` i `containerPort`, a Service ostaje isti.
+- **Ako se `targetPort` izostavi,** uzima se ista vrednost kao `port`. Kod nas bi to bilo 80, gde aplikacija ne sluša.
+
+Provera na klasteru:
+
+```powershell
+kubectl describe svc todoapi -n training
+```
+
+U izlazu su `Port` (80), `TargetPort` (http) i `Endpoints`: IP adrese spremnih podova, svaka sa `:8080`.
+Ako je `Endpoints` prazan, selector ne odgovara labeli ili nijedan pod nije spreman.
+
+Kako se ovi portovi koriste sa tvog računara, piše u odeljku [Pristup aplikaciji: `port-forward`](#pristup-aplikaciji-port-forward).
+
+Izvor: [Service](https://kubernetes.io/docs/concepts/services-networking/service/)
+
 ## Kako izgleda manifest
 
 Skoro svaki manifest ima ista četiri dela:
@@ -283,6 +323,7 @@ Izvor: [Resource Management for Pods and Containers](https://kubernetes.io/docs/
 | Detalji i događaji poda | `kubectl describe pod <pod> -n training` |
 | Logovi | `kubectl logs <pod> -n training` |
 | Logovi pre restarta | `kubectl logs <pod> -n training --previous` |
+| Portovi Service-a i podovi iza njega | `kubectl describe svc todoapi -n training` |
 | Otvori aplikaciju lokalno | `kubectl port-forward svc/todoapi 8080:80 -n training` |
 | Promeni broj replika | `kubectl scale deploy/todoapi --replicas=3 -n training` |
 | Prati rollout | `kubectl rollout status deploy/todoapi -n training` |

@@ -9,6 +9,8 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/Kubernetes_osnove.md` dodato kako se port 80 Service-a prevodi u port 8080 kontejnera i komanda `kubectl describe svc` | Iz samih manifesta nije bilo jasno zašto su portovi različiti i šta ih povezuje |
+| U `Steps TODO.md` zapisani koraci za ConfigMap (faza 2); manifesti još nisu pisani | Da se pre nastavka zna šta se radi, kojim redom i ko šta pokreće |
 | Ogled: stavka dodata u jedan pod vidi se na `8081`, a drugi pod na `8082` vraća `[]`; faza 1 završena | Potvrđeno da svaki pod ima svoju memoriju, pa zajednički podaci moraju da budu van poda |
 | U `docs/Kubernetes_osnove.md` dodat postupak za ogled sa dva poda i dve liste | Da ogled može da se ponovi i da bude jasno zašto podaci ne treba da ostanu u memoriji poda |
 | U `docs/Kubernetes_osnove.md` dodata slika celog toka od `kubectl apply` do pokrenutog poda | Da se svi delovi klastera i otkaz node-a vide na jednom mestu; slika je isečena da u javni repo ne uđe tuđi profil |

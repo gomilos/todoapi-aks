@@ -35,7 +35,13 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 
 ### Faza 2: Konfiguracija i greške
 
+Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat. ConfigMap čuva takva podešavanja van image-a, pa se pozdrav menja bez novog build-a.
+
 - [ ] ConfigMap za `APP_GREETING`
+  - [ ] Napisati `k8s/configmap.yaml` sa vrednošću za `APP_GREETING` (agent)
+  - [ ] Povezati ga sa podovima u `k8s/deployment.yaml` (agent)
+  - [ ] Proveriti oba fajla kroz dry run, koji ništa ne menja na klasteru (agent)
+  - [ ] Pokrenuti `kubectl apply` i gledati kako Deployment postepeno zamenjuje podove (korisnik)
 - [ ] Secret sa probnom vrednošću
 - [ ] Rollout verzije `v2`, pa rollback
 - [ ] Namerni ImagePullBackOff i popravka

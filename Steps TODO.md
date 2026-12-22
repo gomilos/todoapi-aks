@@ -1,6 +1,7 @@
 # Napredak: TodoApi od lokalnog Kubernetesa do AKS-a
 
-Ovde pratimo šta je sledeće i šta je urađeno.
+Ovde su plan po fazama i odluke.
+Šta je urađeno i zašto piše u [dnevniku izmena](CHANGES.md).
 Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md).
 
 **Trenutno:** faza 1, lokalni Kubernetes.
@@ -58,26 +59,6 @@ Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
 - [ ] GitHub Actions: deploy na AKS
 - [ ] Application Insights sa bar jednom sopstvenom metrikom
 - [ ] README sa dijagramom i objašnjenjem odluka
-
-## Dnevnik
-
-Najnoviji unos ide na vrh. Za svaki dan: šta je urađeno, šta je zapelo i šta je naučeno.
-
-### 2026-12-22
-
-- U `docs/Kubernetes_osnove.md` dodato od čega se sastoji klaster (control plane, node, pod) i šta se desi posle `kubectl apply`, sa Mermaid dijagramima.
-- U `docs/Kubernetes_osnove.md` dodato kako Namespace, Deployment i Service rade zajedno i objašnjenje upozorenja „No CPU limit specified".
-- Agentima i skill-ovima zabranjen pristup profilima browsera, SSH-u, ključevima i kredencijalima (`AGENTS.md` i `.claude/settings.json`).
-- Uporeden ovaj plan sa strožim POC-om (url-shortener, Postgres, Bicep, Helm, superpowers). Za početak ostaje TodoApi.
-- POC dokumenti premešteni u zaseban folder `url-shortener-aks`, za kasniji poseban repo.
-- Iz POC-a preuzeta pravila: budget alert pre prvog Azure resursa, Azure resurse pravi čovek, bez taga `latest`, non-root kontejner, obavezni `resources` i probe.
-- Napisani `k8s/namespace.yaml`, `k8s/deployment.yaml` i `k8s/service.yaml`. Provereni probnim pokretanjem na serveru (dry run), još nisu primenjeni.
-
-### 2026-12-21
-
-- Pregledani aplikacija, Dockerfile i alati. Lokalni klaster radi na verziji 1.36.1.
-- Napravljen javni repo i prvi commit.
-- Napravljeni ovaj fajl i osnove Kubernetesa.
 
 ## Odluke
 

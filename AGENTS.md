@@ -31,7 +31,8 @@ Projekat za učenje Dockera, Kubernetesa, ACR-a i AKS-a. TodoApi (.NET 11 minima
 
 ## Praćenje
 
-- Posle svakog koraka ažuriraj `Steps TODO.md`: štikliraj stavku, dodaj red u dnevnik (najnoviji na vrh), a odluku sa razlogom upiši u tabelu odluka.
+- Posle svakog koraka ažuriraj `Steps TODO.md`: štikliraj stavku, a odluku sa razlogom upiši u tabelu odluka.
+- Svaku izmenu upiši u `CHANGES.md`, u tabelu za taj datum (najnovije na vrh): šta je urađeno i zašto. Ako razlog nije poznat, pitaj.
 - Novi pojam ili komanda ide u `docs/Kubernetes_osnove.md`.
 
 ## Dokumentacija (MCP)

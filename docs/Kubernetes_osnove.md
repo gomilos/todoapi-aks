@@ -1,7 +1,7 @@
 # Osnove Kubernetesa
 
 Praktičan podsetnik uz projekat TodoApi. Dopunjuje se kako prolazimo faze.
-Koraci i dnevnik su u fajlu [Steps TODO.md](../Steps%20TODO.md).
+Koraci su u fajlu [Steps TODO.md](../Steps%20TODO.md), a dnevnik u [CHANGES.md](../CHANGES.md).
 
 ## Glavna ideja
 

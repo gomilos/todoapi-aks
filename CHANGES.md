@@ -9,6 +9,11 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/Kubernetes_osnove.md` dodate komande za Secret: pravljenje iz šablona, provera `.gitignore`-a, pregled i čitanje vrednosti | Da vežba može da se ponovi i da se vidi koje komande ispisuju tajnu |
+| Secret `todoapi-secret` primenjen na lokalni klaster; oba nova poda su `1/1` i imaju `DEMO_API_KEY`, a git ignoriše lokalni fajl | Potvrđeno da pod dobija osetljivo podešavanje koje nije u repou |
+| Napisan šablon `k8s/secret.yaml.example`, a `DEMO_API_KEY` povezan u `k8s/deployment.yaml` preko `secretKeyRef` | Da se vidi kako pod dobija osetljivo podešavanje, a da vrednost ne uđe u javni repo |
+| U `Steps TODO.md` dodato uputstvo za Secret, a u `docs/Kubernetes_osnove.md` odeljak o Secret-u | Da bude jasno zašto base64 nije enkripcija i zašto Secret mora da postoji pre podova |
+| `APP_GREETING` u `k8s/configmap.yaml` vraćen na `Pozdrav iz ConfigMap-a` | Vraćanje na početno stanje posle ogleda |
 | U `docs/Kubernetes_osnove.md` dodat odeljak o `kubectl rollout status` | Da bude jasno šta znače poruke tokom zamene podova i zašto se čeka kraj rollout-a pre sledeće komande |
 | Ogled: posle izmene samog ConfigMap-a podovi `hvv7x` i `sgbrk` zadržali su stari pozdrav; posle `kubectl rollout restart` novi podovi vraćaju `Pozdrav iz ConfigMap-a New`, i kroz `curl.exe` | Potvrđeno da se env varijable čitaju samo pri startu kontejnera |
 | ConfigMap `todoapi-config` primenjen na lokalni klaster; Deployment je postepeno zamenio oba poda | Pozdrav sada dolazi iz podešavanja, a image je i dalje `todoapi:v1` |

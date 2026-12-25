@@ -181,7 +181,7 @@ Namespace "training"
 - **Deployment** preko ReplicaSet-a pravi podove i zamenjuje svaki koji nestane.
 - **Service** prima zahtev na portu 80 i šalje ga na port 8080 nekog spremnog poda.
 - **Labela `app: todoapi`** ih povezuje: po njoj Deployment prepoznaje svoje podove, a Service zna kome da šalje.
-- **ConfigMap i Secret** (kad ih dodamo) daju podovima podešavanja kroz env varijable.
+- **ConfigMap i Secret** daju podovima podešavanja kroz env varijable.
 
 ## Objekti
 
@@ -267,6 +267,69 @@ Izvori:
 
 - [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)
 - [Updating Configuration via a ConfigMap](https://kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/)
+
+### Secret: osetljiva podešavanja
+
+Povezuje se kao ConfigMap, samo sa `secretKeyRef` umesto `configMapKeyRef`:
+
+```yaml
+env:
+  - name: DEMO_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: todoapi-secret    # metadata.name Secret-a
+        key: DEMO_API_KEY       # ključ iz odeljka stringData
+```
+
+| Fajl | Ide u git | Čemu služi |
+| --- | --- | --- |
+| `k8s/secret.yaml.example` | da | Šablon bez prave vrednosti. `kubectl apply -f k8s/` ga preskače zbog nastavka `.example` |
+| `k8s/todoapi.secret.yaml` | ne (`.gitignore`) | Lokalni fajl sa vrednošću |
+
+- **`stringData` i `data`:** u `stringData` se piše čitljiv tekst, a Kubernetes ga čuva u `data` kao base64.
+- **base64 nije enkripcija:** vrednost može da vrati svako ko sme da pročita Secret. Podrazumevano ni u etcd-u nije šifrovana, osim ako je to na klasteru podešeno.
+- **Čemu onda služi:** tajna je odvojena od koda i image-a, a pristup Secret-ima može posebno da se ograniči kroz RBAC.
+- **Secret mora da postoji pre podova.** Inače kontejner ne kreće i pod prikazuje `CreateContainerConfigError`.
+- **Izmena Secret-a** ne menja env varijable u podovima koji već rade. Kao i kod ConfigMap-a, treba `kubectl rollout restart`.
+
+#### Komande za Secret
+
+Napravi lokalni fajl iz šablona, pa u njemu upiši vrednost:
+
+```powershell
+Copy-Item k8s/secret.yaml.example k8s/todoapi.secret.yaml
+```
+
+Proveri da ga git ignoriše. Izlaz pokazuje pravilo iz `.gitignore`; ako izlaza nema, fajl bi mogao da ode u repo:
+
+```powershell
+git check-ignore -v k8s/todoapi.secret.yaml
+```
+
+Pogledaj Secret bez vrednosti, samo ključeve i veličinu:
+
+```powershell
+kubectl describe secret todoapi-secret -n training
+```
+
+Pročitaj vrednost i vrati je iz base64. Ispisuje tajnu u terminal, pa ovo radi samo sa probnom vrednošću:
+
+```powershell
+$b64 = kubectl get secret todoapi-secret -n training -o jsonpath='{.data.DEMO_API_KEY}'
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64))
+```
+
+Proveri šta je kontejner dobio. I ovo ispisuje vrednost:
+
+```powershell
+kubectl exec deploy/todoapi -n training -- printenv DEMO_API_KEY
+```
+
+Izvori:
+
+- [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)
+- [Managing Secrets using Configuration File](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-config-file/)
+- [Distribute Credentials Securely Using Secrets](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)
 
 ## Kako izgleda manifest
 

@@ -42,6 +42,14 @@ spec:
                 configMapKeyRef:
                   name: todoapi-config
                   key: APP_GREETING
+            # Probna tajna iz Secret-a (sablon: secret.yaml.example). Aplikacija je ne koristi.
+            # Secret mora da postoji pre podova, inace se kontejner ne pokrece
+            # (CreateContainerConfigError).
+            - name: DEMO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: todoapi-secret
+                  key: DEMO_API_KEY
           # requests: koliko scheduler rezervise na node-u.
           # limits: gornja granica. Preko memorije kontejner se gasi (OOMKilled).
           resources:

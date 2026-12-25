@@ -246,6 +246,28 @@ Kako se ovi portovi koriste sa tvog računara, piše u odeljku [Pristup aplikaci
 
 Izvor: [Service](https://kubernetes.io/docs/concepts/services-networking/service/)
 
+### ConfigMap: podešavanja van image-a
+
+`k8s/configmap.yaml` čuva vrednost, a `k8s/deployment.yaml` je daje kontejneru kao env varijablu:
+
+```yaml
+env:
+  - name: APP_GREETING          # ime varijable koju čita aplikacija
+    valueFrom:
+      configMapKeyRef:
+        name: todoapi-config    # metadata.name ConfigMap-a
+        key: APP_GREETING       # ključ iz odeljka data
+```
+
+- **Kad se menja Deployment:** izmena šablona poda (npr. dodat `env`) pokreće rollout, pa nastaju novi podovi.
+- **Kad se menja samo ConfigMap:** podovi zadržavaju staru vrednost, jer se env varijable čitaju samo pri startu kontejnera. Nove podove pravi `kubectl rollout restart deploy/todoapi -n training`.
+- **Nije za tajne:** vrednosti su čitljive svakome ko ima pristup. Za osetljive podatke služi Secret.
+
+Izvori:
+
+- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)
+- [Updating Configuration via a ConfigMap](https://kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/)
+
 ## Kako izgleda manifest
 
 Skoro svaki manifest ima ista četiri dela:
@@ -327,10 +349,48 @@ Izvor: [Resource Management for Pods and Containers](https://kubernetes.io/docs/
 | Otvori aplikaciju lokalno | `kubectl port-forward svc/todoapi 8080:80 -n training` |
 | Promeni broj replika | `kubectl scale deploy/todoapi --replicas=3 -n training` |
 | Prati rollout | `kubectl rollout status deploy/todoapi -n training` |
+| Zameni podove novim, npr. posle izmene ConfigMap-a | `kubectl rollout restart deploy/todoapi -n training` |
 | Vrati prethodnu verziju | `kubectl rollout undo deploy/todoapi -n training` |
 | Objašnjenje polja | `kubectl explain deployment.spec.replicas` |
 
 **Pre `apply` i `delete` proveri kontekst.** Kad dodamo AKS, ista komanda može da ode na pogrešan klaster.
+
+### Create, apply, exec i edit
+
+Komande sa slajda kursa, prevedene na naše fajlove. Na slajdu stoji `–f` sa crticom iz teksta; u terminalu mora da bude obična crtica, `-f`.
+
+| Slajd | Kod nas | Šta radi |
+| --- | --- | --- |
+| `kubectl create -f nginx.pod.yml --save-config` | `kubectl create -f k8s/service.yaml --save-config` | Pravi objekat iz fajla. Ako objekat već postoji, javlja grešku `AlreadyExists` |
+| `kubectl describe pod [pod-name]` | `kubectl describe pod <pod> -n training` | Detalji poda i događaji (Events) na dnu |
+| `kubectl apply -f nginx.pod.yml` | `kubectl apply -f k8s/` | Pravi objekat ako ne postoji, a menja ga ako postoji |
+| `kubectl exec [pod-name] -it -- sh` | `kubectl exec -it <pod> -n training -- sh` | Otvara shell unutar kontejnera |
+| `kubectl edit -f nginx.pod.yml` | `kubectl edit -f k8s/deployment.yaml` | Otvara objekat **iz klastera** u editoru; posle čuvanja izmena odmah važi |
+
+#### `create` i `apply`
+
+- **`create`** kaže „napravi“. Radi samo jednom, za objekat koji još ne postoji.
+- **`apply`** kaže „neka u klasteru bude kao u fajlu“. Može da se pokreće ponovo i to je način koji koristimo.
+- **`--save-config`** upisuje sadržaj fajla u anotaciju objekta (`kubectl.kubernetes.io/last-applied-configuration`). Tako kasniji `apply` zna šta je ranije bilo u fajlu, pa može i da ukloni polje koje si obrisao. Objekat napravljen sa `create` bez ove opcije `apply` i dalje menja, ali uz upozorenje o anotaciji koja nedostaje.
+
+#### `exec`
+
+- Sve posle `--` je komanda koja se pokreće u kontejneru. `-it` daje interaktivan terminal.
+- Naš image (Ubuntu, runtime) ima `sh`, `bash`, `ls`, `cat` i `ps`, ali nema `curl` ni `wget`. HTTP poziv iz kontejnera zato ne može ovako; za to služi `port-forward`.
+- Izlaz je `exit`. Šta god promeniš u kontejneru nestaje kad se pod zameni.
+- Ako pod ima više kontejnera, bira se sa `-c <kontejner>`.
+
+#### `edit`
+
+- Menja objekat **u klasteru, a ne fajl**. `-f` služi samo da kaže koji objekat se otvara.
+- Na Windowsu se otvara Notepad, osim ako je postavljena promenljiva `KUBE_EDITOR` ili `EDITOR`. Izmena važi kad sačuvaš i zatvoriš editor.
+- Sledeći `kubectl apply -f k8s/` vraća stanje iz fajla i briše izmenu napravljenu kroz `edit`. Za trajnu izmenu menja se fajl u repou, pa `apply`.
+- Zgodno je za brzu probu, na primer privremenu izmenu broja replika.
+
+Izvori:
+
+- [Declarative management with configuration files](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
+- [kubectl edit](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_edit/)
 
 ### Pristup aplikaciji: `port-forward`
 

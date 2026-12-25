@@ -1,0 +1,10 @@
+# ConfigMap cuva obicna podesavanja van image-a, pa se menjaju bez novog build-a.
+# Nije za tajne: vrednosti su citljive svakome ko ima pristup namespace-u i repou.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todoapi-config
+  namespace: training
+data:
+  # Aplikacija ovo vraca na "/". Bez ove vrednosti vraca "Hello from TodoApi".
+  APP_GREETING: "Pozdrav iz ConfigMap-a"

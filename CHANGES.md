@@ -5,10 +5,21 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-25
+
+| Šta | Zašto |
+| --- | --- |
+| `k8s/b3.+.yaml` vraćen na ime `k8s/deployment.yaml`; sadržaj nije menjan | Fajl je slučajno preimenovan, a komande i dokumentacija pominju `k8s/deployment.yaml` |
+| U `docs/Kubernetes_osnove.md` dodate komande sa slajda kursa (`create --save-config`, `describe`, `apply`, `exec`, `edit`), prevedene na naše fajlove | Da komande iz kursa budu uz naše primere, sa razlikom između `create` i `apply` i upozorenjem da `edit` ne menja fajl |
+
+**Naučeno:** image `todoapi:v1` ima `sh`, `bash` i `ps`, ali nema `curl` ni `wget`, pa se aplikacija ne može pozvati iz samog kontejnera.
+
 ## 2026-12-22
 
 | Šta | Zašto |
 | --- | --- |
+| Napisan `k8s/configmap.yaml` i povezan u `k8s/deployment.yaml` preko `configMapKeyRef`; dry run prolazi, još nije primenjeno | Da se pozdrav menja bez novog build-a image-a |
+| U `docs/Kubernetes_osnove.md` dodat odeljak o ConfigMap-u i komanda `kubectl rollout restart` | Da bude jasno zašto izmena samog ConfigMap-a ne menja podove koji već rade |
 | U `docs/Kubernetes_osnove.md` dodato kako se port 80 Service-a prevodi u port 8080 kontejnera i komanda `kubectl describe svc` | Iz samih manifesta nije bilo jasno zašto su portovi različiti i šta ih povezuje |
 | U `Steps TODO.md` zapisani koraci za ConfigMap (faza 2); manifesti još nisu pisani | Da se pre nastavka zna šta se radi, kojim redom i ko šta pokreće |
 | Ogled: stavka dodata u jedan pod vidi se na `8081`, a drugi pod na `8082` vraća `[]`; faza 1 završena | Potvrđeno da svaki pod ima svoju memoriju, pa zajednički podaci moraju da budu van poda |

@@ -33,6 +33,15 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          # Vrednost env varijable dolazi iz ConfigMap-a (configmap.yaml).
+          # Cita se samo pri startu kontejnera: ako se kasnije promeni samo ConfigMap,
+          # podovi zadrzavaju staru vrednost dok se ne zamene (kubectl rollout restart).
+          env:
+            - name: APP_GREETING
+              valueFrom:
+                configMapKeyRef:
+                  name: todoapi-config
+                  key: APP_GREETING
           # requests: koliko scheduler rezervise na node-u.
           # limits: gornja granica. Preko memorije kontejner se gasi (OOMKilled).
           resources:

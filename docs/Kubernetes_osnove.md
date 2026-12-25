@@ -482,6 +482,53 @@ Izvori:
 - [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
 - [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
 
+### Rollout i rollback
+
+Svaka izmena šablona poda (npr. novi tag image-a) pravi novi ReplicaSet i novu reviziju. Stari ReplicaSet ostaje sa 0 podova, pa može ponovo da se upotrebi.
+
+| Šta hoću | Komanda |
+| --- | --- |
+| Spisak revizija | `kubectl rollout history deploy/todoapi -n training` |
+| Šta je u reviziji | `kubectl rollout history deploy/todoapi --revision=<broj> -n training` |
+| Vrati prethodnu | `kubectl rollout undo deploy/todoapi -n training` |
+| Vrati određenu | `kubectl rollout undo deploy/todoapi --to-revision=<broj> -n training` |
+
+- **Rollback menja klaster, a ne fajl.** Objašnjenje je [ispod](#zašto-rollback-ne-menja-fajl).
+- **Vraća se samo šablon poda.** Sadržaj ConfigMap-a i Secret-a, kao i broj replika, ostaju kakvi jesu.
+- **Vraćena revizija dobija novi broj,** pa njen stari broj nestaje sa spiska.
+- **Koliko revizija se čuva:** podrazumevano 10 starih ReplicaSet-ova (`revisionHistoryLimit`).
+- **Stari image mora i dalje da postoji,** lokalno ili u registry-ju. Zato svaka verzija ima svoj tag, a `v1` se ne prepisuje.
+
+#### Zašto rollback ne menja fajl
+
+Verzija aplikacije je zapisana na dva odvojena mesta:
+
+- **Fajl** `k8s/deployment.yaml`, na računaru i u gitu: šta si napisao da želiš.
+- **Klaster:** šta Kubernetes trenutno ima upisano i pokreće.
+
+`kubectl apply` šalje sadržaj fajla u klaster, a klaster ništa ne upisuje nazad u fajl. `kubectl rollout undo` fajl uopšte ne gleda: vraća reviziju koju klaster čuva u starom ReplicaSet-u.
+
+| Korak | Fajl | Klaster |
+| --- | --- | --- |
+| Pre početka | `v2` | `v1` |
+| Posle `kubectl apply` | `v2` | `v2` |
+| Posle `kubectl rollout undo` | `v2` | **`v1`** |
+| Posle sledećeg `kubectl apply` | `v2` | **`v2`** |
+
+**Zašto je važno:** ako `v2` ima bag, `undo` ga sklanja sa klastera. Ali kad kasnije promeniš nešto drugo, npr. memoriju, i pokreneš `apply`, vraća se i `v2` sa bagom.
+
+Zato rollback u praksi ima dva koraka:
+
+1. `kubectl rollout undo`, da aplikacija odmah proradi.
+2. Vraćanje starog taga u `k8s/deployment.yaml` i commit, da fajl i klaster opet budu isti.
+
+Isto važi za `kubectl edit` i `kubectl scale`: menjaju samo klaster, pa sledeći `apply` vraća vrednosti koje pišu u fajlu.
+
+Izvori:
+
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [kubectl rollout undo](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/)
+
 ### Pristup aplikaciji: `port-forward`
 
 Podovi i kontejneri su podrazumevano dostupni samo unutar klastera. `kubectl port-forward` pravi privremeni tunel od tvog računara do jednog poda. Služi za razvoj i proveru, a radi dok je komanda pokrenuta.
@@ -512,7 +559,7 @@ Dok `port-forward` radi u jednom terminalu, u drugom pozovi aplikaciju:
 
 ```powershell
 curl.exe http://localhost:8080/         # pozdrav
-curl.exe http://localhost:8080/health   # {"status":"healthy"}
+curl.exe http://localhost:8080/health   # {"status":"healthy","version":"v2"}
 curl.exe http://localhost:8080/todos    # lista stavki, [] dok je prazna
 ```
 

@@ -14,7 +14,8 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Ogled sa dve odvojene liste todo stavki
 - [x] ConfigMap za `APP_GREETING`
 - [x] Secret sa probnom vrednošću
-- [ ] Rollout verzije `v2`, pa rollback
+- [x] Rollout verzije `v2`, pa rollback
+- [ ] Namerni ImagePullBackOff i popravka
 
 ## Koraci
 
@@ -50,7 +51,10 @@ Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat.
   - [x] Povezati `DEMO_API_KEY` sa podovima u `k8s/deployment.yaml` i proveriti kroz dry run (agent)
   - [x] Napraviti lokalni `k8s/todoapi.secret.yaml` i potvrditi da ga git ignoriše (korisnik)
   - [x] Primeniti Secret, pa Deployment, i proveriti vrednost u kontejneru (korisnik, uputstvo ispod)
-- [ ] Rollout verzije `v2`, pa rollback
+- [x] Rollout verzije `v2`, pa rollback
+  - [x] Dodati verziju u odgovor na `/health` i promeniti tag u `k8s/deployment.yaml` (agent)
+  - [x] Napraviti image `todoapi:v2` (korisnik)
+  - [x] Rollout na `v2`, rollback na `v1`, pa ponovo `v2` (korisnik, uputstvo ispod)
 - [ ] Namerni ImagePullBackOff i popravka
 - [ ] Namerni Service bez endpointa i popravka
 - [ ] Ingress (opciono)
@@ -173,6 +177,64 @@ Cilj: dati podu osetljivo podešavanje koje ne ulazi u git i videti da base64 ni
    ```
 
 Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#secret-osetljiva-podešavanja).
+
+#### Uputstvo: rollout na `v2` i rollback
+
+Cilj: objaviti novu verziju image-a, vratiti prethodnu i videti da rollback menja klaster, a ne fajl.
+
+1. Napravi image pre `apply`. Bez njega novi podovi ne mogu da krenu (`ErrImagePull`, pa `ImagePullBackOff`).
+
+   ```powershell
+   docker build -t todoapi:v2 .
+   docker images todoapi
+   ```
+
+   Očekivano: na spisku su i `v1` i `v2`.
+
+2. Proveri kontekst (mora da piše `docker-desktop`), pa objavi `v2`.
+
+   ```powershell
+   kubectl config current-context
+   kubectl apply -f k8s/
+   kubectl rollout status deploy/todoapi -n training
+   ```
+
+3. Proveri koji image je u Deployment-u i šta aplikacija odgovara.
+
+   ```powershell
+   kubectl get deploy todoapi -n training -o wide
+   kubectl port-forward svc/todoapi 8080:80 -n training
+   ```
+
+   U drugom terminalu:
+
+   ```powershell
+   curl.exe http://localhost:8080/health
+   ```
+
+   Očekivano: `{"status":"healthy","version":"v2"}`. Zatim prekini tunel sa `Ctrl+C`.
+
+4. Pogledaj istoriju i vrati prethodnu verziju.
+
+   ```powershell
+   kubectl rollout history deploy/todoapi -n training
+   kubectl rollout undo deploy/todoapi -n training
+   kubectl rollout status deploy/todoapi -n training
+   ```
+
+5. Ponovi korak 3. Očekivano: image `todoapi:v1` i `{"status":"healthy"}`, bez verzije.
+
+6. Uporedi sa fajlom: u `k8s/deployment.yaml` i dalje piše `todoapi:v2`. Zato sledeći `apply` ponovo objavljuje `v2`:
+
+   ```powershell
+   kubectl apply -f k8s/
+   kubectl rollout status deploy/todoapi -n training
+   kubectl rollout history deploy/todoapi -n training
+   ```
+
+   Na kraju su fajl i klaster opet usklađeni. Svaka zamena podova briše todo stavke.
+
+Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#rollout-i-rollback).
 
 ### Faza 3: ACR
 

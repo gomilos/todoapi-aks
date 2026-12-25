@@ -9,6 +9,10 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| Ogled: napravljen image `todoapi:v2` i objavljen, `kubectl rollout undo` vratio `v1`, a `kubectl apply` ponovo objavio `v2`; na kraju oba poda rade na `v2` i `/health` vraća `version: v2` | Potvrđeno da rollback menja klaster, a ne fajl, i da sledeći `apply` vraća verziju iz fajla |
+| U `docs/Kubernetes_osnove.md` dodato objašnjenje zašto rollback menja klaster, a ne fajl | Da bude jasno zašto sledeći `apply` posle rollback-a može da vrati verziju sa bagom |
+| `/health` vraća i `version: v2`, a `k8s/deployment.yaml` koristi `todoapi:v2` | Pozdrav dolazi iz ConfigMap-a, pa je potrebna izmena po kojoj se vidi koji image odgovara |
+| U `Steps TODO.md` dodato uputstvo za rollout i rollback, a u `docs/Kubernetes_osnove.md` odeljak o tome | Da bude jasno da rollback menja klaster, a ne fajl |
 | U `docs/Kubernetes_osnove.md` dodate komande za Secret: pravljenje iz šablona, provera `.gitignore`-a, pregled i čitanje vrednosti | Da vežba može da se ponovi i da se vidi koje komande ispisuju tajnu |
 | Secret `todoapi-secret` primenjen na lokalni klaster; oba nova poda su `1/1` i imaju `DEMO_API_KEY`, a git ignoriše lokalni fajl | Potvrđeno da pod dobija osetljivo podešavanje koje nije u repou |
 | Napisan šablon `k8s/secret.yaml.example`, a `DEMO_API_KEY` povezan u `k8s/deployment.yaml` preko `secretKeyRef` | Da se vidi kako pod dobija osetljivo podešavanje, a da vrednost ne uđe u javni repo |
@@ -24,6 +28,10 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 **Naučeno:** image `todoapi:v1` ima `sh`, `bash` i `ps`, ali nema `curl` ni `wget`, pa se aplikacija ne može pozvati iz samog kontejnera.
 
 **Naučeno:** izmena ConfigMap-a ne pokreće rollout. Podove menja tek izmena šablona poda ili `kubectl rollout restart`.
+
+**Zapelo:** `docker build -t todoapi:v2` javlja `requires 1 argument` kad nedostaje tačka na kraju. Tačka je build context, odnosno trenutni folder.
+
+**Naučeno:** rollback ponovo koristi stari ReplicaSet, a revizija dobija novi broj. Upozorenje o `last-applied-configuration` pri `rollout undo` nije greška, nego podsetnik da fajl i klaster više nisu isti.
 
 ## 2026-12-22
 

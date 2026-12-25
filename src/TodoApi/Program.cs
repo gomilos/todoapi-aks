@@ -10,7 +10,8 @@ var todos = new ConcurrentDictionary<int, Todo>();
 var nextId = 0;
 
 app.MapGet("/", () => greeting);
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+// Verzija je deo image-a, pa se posle rollout-a i rollback-a vidi koji image odgovara. Uskladi sa tagom.
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", version = "v2" }));
 
 var api = app.MapGroup("/todos");
 api.MapGet("/", () => todos.Values.OrderBy(t => t.Id));

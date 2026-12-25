@@ -7,4 +7,4 @@ metadata:
   namespace: training
 data:
   # Aplikacija ovo vraca na "/". Bez ove vrednosti vraca "Hello from TodoApi".
-  APP_GREETING: "Pozdrav iz ConfigMap-a New"
+  APP_GREETING: "Pozdrav iz ConfigMap-a"

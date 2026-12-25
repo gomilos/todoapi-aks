@@ -392,6 +392,33 @@ Izvori:
 - [Declarative management with configuration files](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
 - [kubectl edit](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_edit/)
 
+### Praćenje zamene podova: `rollout status`
+
+```powershell
+kubectl rollout status deploy/todoapi -n training
+```
+
+Prati poslednji rollout i čeka da se završi. Ništa ne menja na klasteru. `deploy` je skraćenica za `deployment`.
+
+**Zašto nam treba:** `kubectl apply` i `kubectl rollout restart` završe čim klaster primi zahtev, a podovi se menjaju tek posle toga. `rollout status` drži terminal dok se zamena ne završi, pa sledeća komanda ne vidi staro stanje.
+
+| Poruka | Značenje |
+| --- | --- |
+| `1 out of 2 new replicas have been updated` | Napravljen je jedan od dva nova poda |
+| `1 old replicas are pending termination` | Novi podovi su napravljeni, čeka se uklanjanje poslednjeg starog |
+| `successfully rolled out` | Rollout je gotov. Ako nijedan nije u toku, ova poruka se ispiše odmah |
+| `exceeded its progress deadline` | Rollout je zapeo, npr. zbog pogrešnog taga image-a |
+
+- **Koliko čeka:** greška se javlja kad rollout ne napreduje duže od `progressDeadlineSeconds` (podrazumevano 600 sekundi). Komanda tada vraća izlazni kod različit od nule, što je korisno u pipeline-u.
+- **`Ctrl+C`** prekida samo praćenje, a rollout se nastavlja.
+- **Samo trenutno stanje, bez čekanja:** dodaj `--watch=false`.
+- **Ako zapne,** uzrok potraži sa `kubectl get pods -n training`, pa `kubectl describe pod <pod> -n training`.
+
+Izvori:
+
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
+
 ### Pristup aplikaciji: `port-forward`
 
 Podovi i kontejneri su podrazumevano dostupni samo unutar klastera. `kubectl port-forward` pravi privremeni tunel od tvog računara do jednog poda. Služi za razvoj i proveru, a radi dok je komanda pokrenuta.

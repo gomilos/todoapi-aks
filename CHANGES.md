@@ -9,6 +9,7 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/Kubernetes_osnove.md` dodat odeljak o `kubectl rollout status` | Da bude jasno šta znače poruke tokom zamene podova i zašto se čeka kraj rollout-a pre sledeće komande |
 | Ogled: posle izmene samog ConfigMap-a podovi `hvv7x` i `sgbrk` zadržali su stari pozdrav; posle `kubectl rollout restart` novi podovi vraćaju `Pozdrav iz ConfigMap-a New`, i kroz `curl.exe` | Potvrđeno da se env varijable čitaju samo pri startu kontejnera |
 | ConfigMap `todoapi-config` primenjen na lokalni klaster; Deployment je postepeno zamenio oba poda | Pozdrav sada dolazi iz podešavanja, a image je i dalje `todoapi:v1` |
 | U `Steps TODO.md` dodato uputstvo za ogled sa ConfigMap-om | Da se vidi da izmena samog ConfigMap-a ne menja podove koji već rade dok se ne zamene |

@@ -12,7 +12,8 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Otvoriti aplikaciju preko `kubectl port-forward`
 - [x] Ogled sa brisanjem poda
 - [x] Ogled sa dve odvojene liste todo stavki
-- [ ] ConfigMap za `APP_GREETING`
+- [x] ConfigMap za `APP_GREETING`
+- [ ] Secret sa probnom vrednošću
 
 ## Koraci
 
@@ -37,16 +38,83 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 
 Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat. ConfigMap čuva takva podešavanja van image-a, pa se pozdrav menja bez novog build-a.
 
-- [ ] ConfigMap za `APP_GREETING`
+- [x] ConfigMap za `APP_GREETING`
   - [x] Napisati `k8s/configmap.yaml` sa vrednošću za `APP_GREETING` (agent)
   - [x] Povezati ga sa podovima u `k8s/deployment.yaml` (agent)
   - [x] Proveriti oba fajla kroz dry run, koji ništa ne menja na klasteru (agent)
-  - [ ] Pokrenuti `kubectl apply` i gledati kako Deployment postepeno zamenjuje podove (korisnik)
+  - [x] Pokrenuti `kubectl apply` i gledati kako Deployment postepeno zamenjuje podove (korisnik)
+  - [x] Ogled: promeniti samo ConfigMap i videti da podovi zadržavaju stari pozdrav (korisnik, uputstvo ispod)
 - [ ] Secret sa probnom vrednošću
 - [ ] Rollout verzije `v2`, pa rollback
 - [ ] Namerni ImagePullBackOff i popravka
 - [ ] Namerni Service bez endpointa i popravka
 - [ ] Ingress (opciono)
+
+#### Uputstvo: ogled sa ConfigMap-om
+
+Cilj: videti da izmena ConfigMap-a sama ne menja podove koji već rade, jer se env varijable čitaju samo pri startu kontejnera.
+
+1. Proveri kontekst (mora da piše `docker-desktop`), pa primeni manifeste i sačekaj kraj rollout-a.
+
+   ```powershell
+   kubectl config current-context
+   kubectl apply -f k8s/
+   kubectl rollout status deploy/todoapi -n training
+   ```
+
+   Podovi se ovde menjaju jer je u šablon poda u `k8s/deployment.yaml` dodat `env`. Todo stavke se pri tome brišu.
+
+2. Pogledaj vrednost u kontejneru i zapamti imena podova.
+
+   ```powershell
+   kubectl exec deploy/todoapi -n training -- printenv APP_GREETING
+   kubectl get pods -n training
+   ```
+
+   Očekivano: `Pozdrav iz ConfigMap-a`.
+
+3. U `k8s/configmap.yaml` promeni vrednost, npr. u `"Novi pozdrav"`, sačuvaj fajl i primeni samo njega.
+
+   ```powershell
+   kubectl apply -f k8s/configmap.yaml
+   ```
+
+   Očekivano: `configmap/todoapi-config configured`.
+
+4. Uporedi ConfigMap i kontejner.
+
+   ```powershell
+   kubectl get configmap todoapi-config -n training -o yaml
+   kubectl exec deploy/todoapi -n training -- printenv APP_GREETING
+   kubectl get pods -n training
+   ```
+
+   Očekivano: ConfigMap ima novu vrednost, kontejner i dalje staru, a imena podova su ista.
+
+5. Zameni podove, pa proveri ponovo.
+
+   ```powershell
+   kubectl rollout restart deploy/todoapi -n training
+   kubectl rollout status deploy/todoapi -n training
+   kubectl exec deploy/todoapi -n training -- printenv APP_GREETING
+   kubectl get pods -n training
+   ```
+
+   Očekivano: `Novi pozdrav` i podovi sa novim imenima.
+
+6. Potvrdi kroz aplikaciju: tunel u jednom terminalu, poziv u drugom. Tunel otvori tek sada, jer se prekida kad njegov pod bude zamenjen.
+
+   ```powershell
+   kubectl port-forward svc/todoapi 8080:80 -n training
+   ```
+
+   ```powershell
+   curl.exe http://localhost:8080/
+   ```
+
+Ako novi podovi ne postanu `1/1`, pogledaj Events u `kubectl describe pod <pod> -n training`. `CreateContainerConfigError` obično znači da ConfigMap ili ključ ne postoji.
+
+Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#configmap-podešavanja-van-image-a).
 
 ### Faza 3: ACR
 

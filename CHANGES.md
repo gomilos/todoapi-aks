@@ -9,10 +9,15 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| Ogled: posle izmene samog ConfigMap-a podovi `hvv7x` i `sgbrk` zadržali su stari pozdrav; posle `kubectl rollout restart` novi podovi vraćaju `Pozdrav iz ConfigMap-a New`, i kroz `curl.exe` | Potvrđeno da se env varijable čitaju samo pri startu kontejnera |
+| ConfigMap `todoapi-config` primenjen na lokalni klaster; Deployment je postepeno zamenio oba poda | Pozdrav sada dolazi iz podešavanja, a image je i dalje `todoapi:v1` |
+| U `Steps TODO.md` dodato uputstvo za ogled sa ConfigMap-om | Da se vidi da izmena samog ConfigMap-a ne menja podove koji već rade dok se ne zamene |
 | `k8s/b3.+.yaml` vraćen na ime `k8s/deployment.yaml`; sadržaj nije menjan | Fajl je slučajno preimenovan, a komande i dokumentacija pominju `k8s/deployment.yaml` |
 | U `docs/Kubernetes_osnove.md` dodate komande sa slajda kursa (`create --save-config`, `describe`, `apply`, `exec`, `edit`), prevedene na naše fajlove | Da komande iz kursa budu uz naše primere, sa razlikom između `create` i `apply` i upozorenjem da `edit` ne menja fajl |
 
 **Naučeno:** image `todoapi:v1` ima `sh`, `bash` i `ps`, ali nema `curl` ni `wget`, pa se aplikacija ne može pozvati iz samog kontejnera.
+
+**Naučeno:** izmena ConfigMap-a ne pokreće rollout. Podove menja tek izmena šablona poda ili `kubectl rollout restart`.
 
 ## 2026-12-22
 

@@ -9,6 +9,10 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/Kubernetes_osnove.md` dodat zaključak iz ogleda sa Service-om bez endpointa | Da rezultat i redosled provere ostanu uz objašnjenje greške |
+| Popravka: `app: todoapi` vraćen u selector u `k8s/service.yaml` i primenjen; obe IP adrese su se vratile, a `87v9t` i `prw7t` su ostali isti | Potvrđeno da izmena Service-a ne pokreće rollout i ne dira podove |
+| Ogled: u Service primenjen pogrešan selector `app: todo-api`; EndpointSlice je ostao bez adresa, `port-forward` preko Service-a nije radio, a direktno do poda jeste | Potvrđeno da Service nalazi podove samo po labelama i da aplikacija može da radi iako je Service ne vidi |
+| U `Steps TODO.md` dodato uputstvo za namerni Service bez endpointa, a u `docs/Kubernetes_osnove.md` odeljak o toj grešci; ogled još nije urađen | Da se vežba greška koju `apply` ne prijavljuje i vidi da Service nalazi podove samo po labelama |
 | Popravka: `todoapi:v2` vraćen u `k8s/deployment.yaml` i primenjen; neispravan pod je nestao, a `87v9t` i `prw7t` su ostali isti | Potvrđeno da popravka kroz fajl vraća stari ReplicaSet bez zamene podova koji rade |
 | Ogled: objavljen nepostojeći `todoapi:v9`; novi pod je u `ImagePullBackOff`, a oba stara rade i `/health` vraća `v2`. | Potvrđeno da neuspeo rollout ne obara aplikaciju i da je uzrok u Events, a ne u logovima |
 | U `docs/Kubernetes_osnove.md` dodat odeljak o `--dry-run` i `kubectl diff`, sa primerima isprobanim na lokalnom klasteru | Da bude jasno šta proba hvata, a šta se vidi tek kad pod krene |
@@ -18,6 +22,8 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 **Zapelo:** `kubectl diff` u PowerShell-u javlja `failed to run "diff"`, jer Windows nema taj program. Radi kad se u `PATH` doda `diff.exe` iz Gita.
 
 **Naučeno:** poruka `pull access denied ... repository does not exist or may require 'docker login'` ne razlikuje pogrešno ime od nedostatka prava. Prvo se proverava ime i tag, pa tek onda prijava na registry.
+
+**Naučeno:** pogrešan selector ne prijavljuju ni `apply` ni Events. Nalazi se poređenjem reda `Selector` u `describe svc` sa labelama podova.
 
 ## 2026-12-25
 

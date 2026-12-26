@@ -16,6 +16,7 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Secret sa probnom vrednošću
 - [x] Rollout verzije `v2`, pa rollback
 - [x] Namerni ImagePullBackOff i popravka
+- [x] Namerni Service bez endpointa i popravka
 
 ## Koraci
 
@@ -59,7 +60,10 @@ Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat.
   - [x] Napisati uputstvo i proveriti kroz dry run da klaster prihvata nepostojeći tag (agent)
   - [x] Objaviti nepostojeći image i naći uzrok u Events (korisnik, koraci 1–6 u uputstvu ispod)
   - [x] Vratiti `v2` u fajl i primeniti ga (korisnik, koraci 7–8)
-- [ ] Namerni Service bez endpointa i popravka
+- [x] Namerni Service bez endpointa i popravka
+  - [x] Napisati uputstvo i proveriti kroz dry run da klaster prihvata pogrešan selector (agent)
+  - [x] Primeniti pogrešan selector i naći uzrok (korisnik, koraci 1–6 u uputstvu ispod)
+  - [x] Vratiti ispravan selector u fajl i primeniti ga (korisnik, koraci 7–8)
 - [ ] Ingress (opciono)
 
 #### Uputstvo: ogled sa ConfigMap-om
@@ -315,6 +319,90 @@ Cilj: objaviti image koji ne postoji, naći uzrok u Events i videti da stari pod
 Zašto ovde ne koristimo `kubectl rollout undo`: i on bi popravio klaster, ali bi u fajlu ostao `v99`, pa bi sledeći `apply` vratio grešku.
 
 Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#imagepullbackoff-image-ne-može-da-se-povuče).
+
+#### Uputstvo: namerni Service bez endpointa i popravka
+
+Cilj: pogrešnim selektorom odvojiti Service od podova, naći uzrok i videti da podovi za to vreme rade.
+
+1. Proveri polazno stanje: kontekst je `docker-desktop`, oba poda su `1/1`, a EndpointSlice ima dve IP adrese. Zapamti imena podova.
+
+   ```powershell
+   kubectl config current-context
+   kubectl get pods -n training -o wide
+   kubectl get endpointslices -n training -l kubernetes.io/service-name=todoapi
+   ```
+
+   Očekivano: adrese u koloni `ENDPOINTS` su iste kao u koloni `IP` kod podova.
+
+2. U `k8s/service.yaml`, pod `selector`, promeni `app: todoapi` u `app: todo-api` i sačuvaj fajl. Ime Service-a (`metadata.name`) ne diraj. Ovu izmenu nemoj da commit-uješ.
+
+3. Proveri fajl kroz dry run, pa ga primeni.
+
+   ```powershell
+   kubectl apply --dry-run=server -f k8s/service.yaml
+   kubectl apply -f k8s/service.yaml
+   ```
+
+   Očekivano: obe komande prolaze (`configured`). Kubernetes ne proverava da li neki pod ima tu labelu.
+
+4. Pogledaj simptom.
+
+   ```powershell
+   kubectl get pods,svc -n training
+   kubectl get endpointslices -n training -l kubernetes.io/service-name=todoapi
+   ```
+
+   Očekivano: podovi su i dalje `1/1`, sa istim imenima, a Service postoji. Samo EndpointSlice više nema IP adrese (`<unset>`).
+
+5. Nađi uzrok: uporedi selector Service-a sa labelama podova.
+
+   ```powershell
+   kubectl describe svc todoapi -n training
+   kubectl get pods -n training --show-labels
+   kubectl get pods -n training -l app=todo-api
+   ```
+
+   Očekivano: `Selector` je `app=todo-api`, a podovi imaju `app=todoapi`. Poslednja komanda traži podove po selektoru Service-a i ne nalazi nijedan.
+
+6. Potvrdi da je problem u Service-u, a ne u aplikaciji. Prvo probaj preko Service-a:
+
+   ```powershell
+   kubectl port-forward svc/todoapi 8080:80 -n training --pod-running-timeout=10s
+   ```
+
+   Očekivano: `error: timed out waiting for the condition` posle desetak sekundi, jer `kubectl` po selektoru ne nalazi pod. Zatim direktno do poda, sa imenom iz koraka 1:
+
+   ```powershell
+   kubectl port-forward pod/<pod> 8080:8080 -n training
+   ```
+
+   U drugom terminalu:
+
+   ```powershell
+   curl.exe http://localhost:8080/health
+   ```
+
+   Očekivano: `{"status":"healthy","version":"v2"}`. Zatim prekini tunel sa `Ctrl+C`.
+
+7. Popravi fajl: vrati `app: todoapi`, sačuvaj i potvrdi da nema razlike u odnosu na git.
+
+   ```powershell
+   git diff k8s/service.yaml
+   ```
+
+   Očekivano: nema razlika. Ako ih ima, ispravi ih pre sledećeg koraka.
+
+8. Primeni ispravan fajl i proveri stanje.
+
+   ```powershell
+   kubectl apply -f k8s/service.yaml
+   kubectl get endpointslices -n training -l kubernetes.io/service-name=todoapi
+   kubectl get pods -n training
+   ```
+
+   Očekivano: obe IP adrese su se vratile, a podovi imaju ista imena kao u koraku 1. Menjao se samo Service, pa nema rollout-a i todo stavke su sačuvane.
+
+Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#service-bez-endpointa).
 
 ### Faza 3: ACR
 

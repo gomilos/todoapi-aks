@@ -740,6 +740,44 @@ kubectl get deploy todoapi -n training -o jsonpath='{.spec.template.spec.contain
 
 Izvor: [Images](https://kubernetes.io/docs/concepts/containers/images/)
 
+### Service bez endpointa
+
+Service ne zna za Deployment. Podove traži samo po labelama iz svog `selector`-a, a IP adrese nađenih podova upisuju se u EndpointSlice. Ako nijedan pod ne odgovara, Service i dalje postoji i ima svoju adresu, ali nema kome da prosledi zahtev.
+
+- **Zašto je greška tiha:** `apply` i dry run prolaze, podovi su `1/1`, a uzrok se ne vidi u logovima aplikacije.
+- **Gde se vidi:** EndpointSlice umesto IP adresa ima `<unset>`, a `Endpoints` u `kubectl describe svc` je prazan.
+
+Provera, redom:
+
+```powershell
+kubectl get endpointslices -n training -l kubernetes.io/service-name=todoapi
+kubectl describe svc todoapi -n training          # red Selector
+kubectl get pods -n training -l app=todoapi       # vrednost prepisana iz reda Selector
+```
+
+| Šta vraća poslednja komanda | Uzrok | Popravka |
+| --- | --- | --- |
+| nijedan pod | selector ne odgovara labelama ili podovi ne postoje | uskladiti `selector` u `k8s/service.yaml` sa labelama u `k8s/deployment.yaml`, ili pokrenuti podove |
+| podove koji su `0/1` | readiness proba ne prolazi, pa im Service ne šalje saobraćaj | `kubectl describe pod`, pa `kubectl logs` |
+| podove koji su `1/1`, a EndpointSlice ima adrese | endpointi su u redu, problem je drugde | proveriti `targetPort` i port na kom aplikacija sluša |
+
+**`port-forward` i selector:** `kubectl port-forward svc/todoapi` po selektoru Service-a bira pod, pa bez odgovarajućeg poda ne radi (`error: timed out waiting for the condition`). `kubectl port-forward pod/<pod>` ne zavisi od Service-a. Ako drugi radi, a prvi ne, problem je u Service-u.
+
+#### Zaključak iz ogleda
+
+U ogledu je selector bio `app: todo-api`, a labela podova `app: todoapi`.
+
+- **`port-forward svc/todoapi`** je vratio `error: timed out waiting for the condition`. Poruka ne pominje selector: `kubectl` je samo čekao pod koji ne postoji.
+- **`port-forward pod/<pod>`** je radio i `/health` je vratio `v2`. Aplikacija je bila ispravna, a problem je bio u Service-u.
+- **Posle popravke** su se vratile obe IP adrese, a podovi su ostali isti. Izmena Service-a ne pokreće rollout, pa todo stavke nisu izgubljene.
+
+**Za pamćenje:** kad Service ne odgovara, a podovi su `1/1`, prvo pogledaj EndpointSlice. Ako nema adresa, uporedi `Selector` sa labelama podova.
+
+Izvori:
+
+- [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
+- [Debug Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/)
+
 ## Izvori
 
 - [Kubernetes koncepti](https://kubernetes.io/docs/concepts/)

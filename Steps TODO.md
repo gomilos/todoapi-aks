@@ -15,7 +15,7 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] ConfigMap za `APP_GREETING`
 - [x] Secret sa probnom vrednošću
 - [x] Rollout verzije `v2`, pa rollback
-- [ ] Namerni ImagePullBackOff i popravka
+- [x] Namerni ImagePullBackOff i popravka
 
 ## Koraci
 
@@ -55,7 +55,10 @@ Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat.
   - [x] Dodati verziju u odgovor na `/health` i promeniti tag u `k8s/deployment.yaml` (agent)
   - [x] Napraviti image `todoapi:v2` (korisnik)
   - [x] Rollout na `v2`, rollback na `v1`, pa ponovo `v2` (korisnik, uputstvo ispod)
-- [ ] Namerni ImagePullBackOff i popravka
+- [x] Namerni ImagePullBackOff i popravka
+  - [x] Napisati uputstvo i proveriti kroz dry run da klaster prihvata nepostojeći tag (agent)
+  - [x] Objaviti nepostojeći image i naći uzrok u Events (korisnik, koraci 1–6 u uputstvu ispod)
+  - [x] Vratiti `v2` u fajl i primeniti ga (korisnik, koraci 7–8)
 - [ ] Namerni Service bez endpointa i popravka
 - [ ] Ingress (opciono)
 
@@ -235,6 +238,83 @@ Cilj: objaviti novu verziju image-a, vratiti prethodnu i videti da rollback menj
    Na kraju su fajl i klaster opet usklađeni. Svaka zamena podova briše todo stavke.
 
 Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#rollout-i-rollback).
+
+#### Uputstvo: namerni ImagePullBackOff i popravka
+
+Cilj: objaviti image koji ne postoji, naći uzrok u Events i videti da stari podovi za to vreme i dalje rade.
+
+1. Proveri polazno stanje: kontekst je `docker-desktop`, a oba poda su `1/1`. Zapamti njihova imena.
+
+   ```powershell
+   kubectl config current-context
+   kubectl get pods -n training
+   ```
+
+2. U `k8s/deployment.yaml` promeni `image: todoapi:v2` u `image: todoapi:v99` i sačuvaj fajl. Taj tag ne postoji. Ovu izmenu nemoj da commit-uješ.
+
+3. Proveri fajl kroz dry run, pa ga primeni.
+
+   ```powershell
+   kubectl apply --dry-run=server -f k8s/deployment.yaml
+   kubectl apply -f k8s/deployment.yaml
+   kubectl rollout status deploy/todoapi -n training --timeout=60s
+   ```
+
+   Očekivano: dry run prolazi, jer klaster tada ne proverava da li image postoji. `rollout status` posle 60 sekundi prijavljuje grešku. `--timeout` prekida samo čekanje, a ne rollout.
+
+4. Pogledaj podove i ReplicaSet-ove.
+
+   ```powershell
+   kubectl get pods -n training
+   kubectl get rs -n training
+   ```
+
+   Očekivano: dva stara poda su i dalje `1/1`, a jedan novi je `0/1` sa statusom `ErrImagePull` ili `ImagePullBackOff`. Status se smenjuje kako Kubernetes pokušava ponovo.
+
+5. Nađi uzrok. Umesto `<novi-pod>` upiši ime poda koji je `0/1`.
+
+   ```powershell
+   kubectl describe pod <novi-pod> -n training
+   kubectl logs <novi-pod> -n training
+   ```
+
+   Očekivano: u Events, na dnu prvog izlaza, piše da povlačenje `todoapi:v99` nije uspelo. `logs` vraća grešku, jer kontejner nije ni krenuo.
+
+6. Potvrdi da aplikacija i dalje radi.
+
+   ```powershell
+   kubectl port-forward svc/todoapi 8080:80 -n training
+   ```
+
+   U drugom terminalu:
+
+   ```powershell
+   curl.exe http://localhost:8080/health
+   ```
+
+   Očekivano: `{"status":"healthy","version":"v2"}`. Zatim prekini tunel sa `Ctrl+C`.
+
+7. Popravi fajl: vrati `image: todoapi:v2`, sačuvaj i potvrdi da nema razlike u odnosu na git.
+
+   ```powershell
+   git diff k8s/deployment.yaml
+   ```
+
+   Očekivano: nema razlika. Ako ih ima, ispravi ih pre sledećeg koraka.
+
+8. Primeni ispravan fajl i proveri stanje.
+
+   ```powershell
+   kubectl apply -f k8s/deployment.yaml
+   kubectl rollout status deploy/todoapi -n training
+   kubectl get pods -n training
+   ```
+
+   Očekivano: neispravan pod nestaje, a dva stara poda imaju ista imena kao u koraku 1. Nisu ni menjani, pa su i todo stavke sačuvane.
+
+Zašto ovde ne koristimo `kubectl rollout undo`: i on bi popravio klaster, ali bi u fajlu ostao `v99`, pa bi sledeći `apply` vratio grešku.
+
+Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#imagepullbackoff-image-ne-može-da-se-povuče).
 
 ### Faza 3: ACR
 

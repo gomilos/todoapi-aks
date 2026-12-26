@@ -403,7 +403,8 @@ Izvor: [Resource Management for Pods and Containers](https://kubernetes.io/docs/
 | Izlistaj node-ove | `kubectl get nodes -o wide` |
 | Vidi delove control plane-a (lokalni klaster) | `kubectl get pods -n kube-system` |
 | Primeni manifeste | `kubectl apply -f k8s/` |
-| Pokaži razliku pre primene | `kubectl diff -f k8s/` |
+| Proveri manifeste bez primene | `kubectl apply --dry-run=server -f k8s/` |
+| Pokaži razliku pre primene (na Windowsu [traži `diff`](#šta-bi-se-promenilo-kubectl-diff)) | `kubectl diff -f k8s/` |
 | Izlistaj podove | `kubectl get pods -n training -o wide` |
 | Detalji i događaji poda | `kubectl describe pod <pod> -n training` |
 | Logovi | `kubectl logs <pod> -n training` |
@@ -454,6 +455,53 @@ Izvori:
 
 - [Declarative management with configuration files](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
 - [kubectl edit](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_edit/)
+
+### Proba bez izmene: `--dry-run`
+
+```powershell
+kubectl apply --dry-run=server -f k8s/deployment.yaml
+```
+
+Pokazuje da li bi klaster prihvatio manifest, a ništa ne čuva i ne menja.
+
+| Vrednost | Šta radi |
+| --- | --- |
+| `none` | Podrazumevano: nema probe, izmena se stvarno primenjuje |
+| `client` | `kubectl` samo ispisuje šta bi poslao, a ne šalje izmenu serveru |
+| `server` | API server obrađuje zahtev kao pravi (prava pristupa, admission, provera polja), ali ga ne upisuje u etcd |
+
+Šta koja proba hvata, isprobano na našem Deployment-u:
+
+| Greška u manifestu | `client` | `server` |
+| --- | --- | --- |
+| Pogrešan naziv polja (`replikas`) | ne | da |
+| Pogrešan tip (`replicas: dva`) | ne | da |
+| Namespace ne postoji | ne | da |
+| Promena `selector`-a na postojećem Deployment-u | ne | da |
+| ConfigMap ili Secret ne postoji | ne | ne |
+| Image ne postoji (`todoapi:v99`) | ne | ne |
+
+- **Zato koristimo `server`.** Traži ista prava kao i prava izmena.
+- **Prolaz ne znači da će pod raditi.** Image, ConfigMap i Secret se traže tek kad kubelet pokreće kontejner, a tada rade i probe.
+- **Kako se prepoznaje:** na kraju izlaza piše `(server dry run)`. Ako toga nema, izmena je stvarno primenjena.
+
+#### Šta bi se promenilo: `kubectl diff`
+
+Dry run kaže samo da li manifest prolazi. Razliku između klastera i fajla, red po red, pokazuje `diff`, koji takođe ništa ne menja:
+
+```powershell
+$env:PATH += ';C:\Program Files\Git\usr\bin'
+kubectl diff -f k8s/deployment.yaml
+```
+
+- **Zašto prvi red:** `kubectl diff` poziva program `diff`, koji Windows nema, pa bez njega javlja `failed to run "diff"`. Ovde se koristi onaj iz Gita. Podešavanje važi samo za taj terminal.
+- **Izlazni kod:** `0` nema razlike, `1` ima razlike (to nije greška), a veći od `1` je greška.
+
+Izvori:
+
+- [Kubernetes API Concepts: dry-run](https://kubernetes.io/docs/reference/using-api/api-concepts/#dry-run)
+- [kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
+- [kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/)
 
 ### Praćenje zamene podova: `rollout status`
 
@@ -640,6 +688,57 @@ Redosled: `get pods`, pa `describe pod` (Events na dnu), pa `logs`.
 | Pending | nema dovoljno resursa na node-u | `describe pod` |
 | Running, ali 0/1 READY | readiness proba ne prolazi | `describe pod` |
 | Service ne odgovara | selector ne odgovara labeli ili pod nije spreman | `kubectl get endpointslices -n training` |
+
+### ImagePullBackOff: image ne može da se povuče
+
+- **`ErrImagePull`:** pokušaj povlačenja image-a nije uspeo.
+- **`ImagePullBackOff`:** kontejner ne može da krene jer image nije povučen. „BackOff“ znači da Kubernetes pokušava ponovo, sa sve dužim razmakom, do najviše 300 sekundi (5 minuta).
+- **Česti uzroci:** pogrešno ime ili tag, ili privatni registry bez podataka za prijavu (`imagePullSecrets`).
+- **Stanje:** kontejner je `Waiting`, a pod je u fazi `Pending`.
+- **Zašto se uopšte povlači:** uz `IfNotPresent` se koristi lokalni image. Ako ga nema, traži se u registry-ju (vidi [Image pull policy](#image-pull-policy-kad-se-image-povlači)). Ime bez adrese registry-ja, kao `todoapi:v99`, obično znači Docker Hub.
+- **Dry run ovo ne hvata:** proverava manifest, a ne da li image postoji.
+- **Logova nema,** jer kontejner nije krenuo. Uzrok je u Events, u izlazu `kubectl describe pod`.
+
+**Zašto aplikacija i dalje radi:** Deployment podrazumevano dozvoljava 25% podova viška (`maxSurge`, zaokružuje se naviše) i 25% nedostupnih (`maxUnavailable`, zaokružuje se naniže). Za 2 replike to je 1 pod viška i 0 nedostupnih. Zato nastaje jedan novi pod, a stari se ne gase dok on ne postane spreman.
+
+Kubernetes ne radi rollback sam. Rollout ostaje zaglavljen dok ne primeniš ispravan image ili pokreneš `kubectl rollout undo`.
+
+Izvori:
+
+- [Images](https://kubernetes.io/docs/concepts/containers/images/)
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+
+### Image pull policy: kad se image povlači
+
+`imagePullPolicy` u manifestu određuje da li kubelet povlači image kad pokreće kontejner:
+
+| Vrednost | Šta radi |
+| --- | --- |
+| `IfNotPresent` | Povlači samo ako image ne postoji lokalno na node-u |
+| `Always` | Pri svakom pokretanju kontejnera proverava registry, a preuzima samo slojeve koje nema lokalno |
+| `Never` | Nikad ne povlači. Ako image nije lokalno na node-u, kontejner ne kreće |
+
+Ako se polje izostavi, Kubernetes ga sam postavlja prema image-u:
+
+| Kako je image naveden | Podrazumevano |
+| --- | --- |
+| Tag koji nije `latest`, npr. `todoapi:v2` | `IfNotPresent` |
+| Tag `latest` | `Always` |
+| Bez taga | `Always` |
+| Digest (`ime@sha256:...`) | `IfNotPresent` |
+
+- **Kod nas:** polje nije navedeno, a tag je `v2`, pa važi `IfNotPresent`. Zato lokalni klaster radi bez registry-ja.
+- **Zašto ne `latest`:** uz `Always` bi klaster tražio image u registry-ju, a naš postoji samo lokalno.
+- **Isti tag, novi sadržaj:** uz `IfNotPresent` node koji već ima taj tag ne povlači novu verziju iz registry-ja. Zato svaka verzija dobija novi tag.
+- **Vrednost se postavlja samo pri pravljenju objekta.** Kasnija promena taga, npr. na `latest`, ne menja `imagePullPolicy`; tada se menja ručno.
+
+Provera šta je Kubernetes postavio:
+
+```powershell
+kubectl get deploy todoapi -n training -o jsonpath='{.spec.template.spec.containers[0].imagePullPolicy}'
+```
+
+Izvor: [Images](https://kubernetes.io/docs/concepts/containers/images/)
 
 ## Izvori
 

@@ -5,6 +5,20 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-26
+
+| Šta | Zašto |
+| --- | --- |
+| Popravka: `todoapi:v2` vraćen u `k8s/deployment.yaml` i primenjen; neispravan pod je nestao, a `87v9t` i `prw7t` su ostali isti | Potvrđeno da popravka kroz fajl vraća stari ReplicaSet bez zamene podova koji rade |
+| Ogled: objavljen nepostojeći `todoapi:v9`; novi pod je u `ImagePullBackOff`, a oba stara rade i `/health` vraća `v2`. | Potvrđeno da neuspeo rollout ne obara aplikaciju i da je uzrok u Events, a ne u logovima |
+| U `docs/Kubernetes_osnove.md` dodat odeljak o `--dry-run` i `kubectl diff`, sa primerima isprobanim na lokalnom klasteru | Da bude jasno šta proba hvata, a šta se vidi tek kad pod krene |
+| U `docs/Kubernetes_osnove.md` dopunjen ImagePullBackOff i dodat odeljak o `imagePullPolicy`, prema zvaničnoj dokumentaciji | Da bude jasno kad Kubernetes povlači image, a kad koristi lokalni |
+| U `Steps TODO.md` dodato uputstvo za namerni ImagePullBackOff, a u `docs/Kubernetes_osnove.md` odeljak o toj grešci; ogled još nije urađen | Da se na bezbednom primeru vežba traženje uzroka i vidi da neuspeo rollout ne obara stare podove |
+
+**Zapelo:** `kubectl diff` u PowerShell-u javlja `failed to run "diff"`, jer Windows nema taj program. Radi kad se u `PATH` doda `diff.exe` iz Gita.
+
+**Naučeno:** poruka `pull access denied ... repository does not exist or may require 'docker login'` ne razlikuje pogrešno ime od nedostatka prava. Prvo se proverava ime i tag, pa tek onda prijava na registry.
+
 ## 2026-12-25
 
 | Šta | Zašto |

@@ -4,7 +4,7 @@ Ovde su plan po fazama i odluke.
 Šta je urađeno i zašto piše u [dnevniku izmena](CHANGES.md).
 Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md).
 
-**Trenutno:** faza 2, konfiguracija i greške (faza 1 završena 2026-12-22).
+**Trenutno:** faze 1 i 2 su završene (2026-12-22 i 2026-12-26), a na redu su dodatne lokalne vežbe. Faza 3 (ACR) i faza 4 (AKS) još nisu počele; provereni su samo Azure prijava i cene.
 
 **Sledeći korak** (najnoviji na dnu, urađeni ostaju kao istorija):
 
@@ -17,6 +17,10 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Rollout verzije `v2`, pa rollback
 - [x] Namerni ImagePullBackOff i popravka
 - [x] Namerni Service bez endpointa i popravka
+- [x] Proveriti Azure prijavu i cene
+- [ ] Napraviti budget alert, pre prvog Azure resursa (korisnik)
+- [ ] Deployment opcije: rolling update, canary i blue-green, lokalno ([plan](#dodatno-deployment-opcije-lokalno))
+- [ ] Storage: `emptyDir`, PVC i ConfigMap kao fajl, lokalno ([plan](#dodatno-storage-lokalno))
 
 ## Koraci
 
@@ -64,7 +68,7 @@ Aplikacija na `/` vraća „Hello from TodoApi“ jer `APP_GREETING` nije zadat.
   - [x] Napisati uputstvo i proveriti kroz dry run da klaster prihvata pogrešan selector (agent)
   - [x] Primeniti pogrešan selector i naći uzrok (korisnik, koraci 1–6 u uputstvu ispod)
   - [x] Vratiti ispravan selector u fajl i primeniti ga (korisnik, koraci 7–8)
-- [ ] Ingress (opciono)
+- [x] Ingress kao pojam, bez lokalne vežbe (vežba je u fazi 4, preko Gateway API-ja)
 
 #### Uputstvo: ogled sa ConfigMap-om
 
@@ -404,9 +408,38 @@ Cilj: pogrešnim selektorom odvojiti Service od podova, naći uzrok i videti da 
 
 Objašnjenje je u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md#service-bez-endpointa).
 
+### Dodatno: Deployment opcije (lokalno)
+
+Radi se na Docker Desktop klasteru, bez troškova, pa ne zavisi od faza 3 i 4.
+Objašnjenja, dijagrami i link ka kursu su u fajlu [Deployment opcije](docs/Deployment_opcije.md).
+
+- [x] Prebaciti slajdove u tekst i dijagrame (agent)
+- [ ] Odgledati kurs [Deploying Your Code](https://app.pluralsight.com/ilx/video-courses/kubernetes-software-development-deploying-code/course-overview) (korisnik)
+- [ ] Rolling update: zadati `maxSurge` i `maxUnavailable` i pratiti zamenu podova
+- [ ] Canary: mali Deployment nove verzije iza istog Service-a
+- [ ] Blue-green: dva Deployment-a i prebacivanje selectora na Service-u
+- [ ] Job i CronJob (modul 5 kursa)
+
+### Dodatno: Storage (lokalno)
+
+Radi se na Docker Desktop klasteru, bez troškova, sa zasebnim probnim podom. TodoApi se ne menja.
+Objašnjenja, manifest i komande su u fajlu [Storage](docs/Storage.md).
+
+- [x] Napisati objašnjenja i uputstvo i proveriti manifest kroz dry run (agent)
+- [ ] Napraviti `k8s/vezbe/storage-demo.yaml` iz uputstva (agent, na početku vežbe)
+- [ ] Deo 1: videti šta preživi restart kontejnera i brisanje poda (korisnik)
+- [ ] Deo 2: ConfigMap kao fajl koji se osvežava bez restarta (korisnik)
+- [ ] Deo 3: obrisati PVC i potvrditi da je nestao i PV (korisnik)
+- [ ] Primer sa kursa: MongoDB sa Secret-om i trajnim diskom ([uputstvo](docs/Storage.md#primer-sa-kursa-mongodb-sa-secret-om-i-trajnim-diskom))
+  - [x] Opisati primer, prilagoditi manifest i proveriti ga kroz dry run (agent)
+  - [ ] Napraviti `k8s/vezbe/mongo-demo.yaml` iz uputstva (agent, na početku vežbe)
+  - [ ] Upisati zapis, obrisati pod i videti da je zapis ostao (korisnik)
+  - [ ] Obrisati bazu, PVC i Secret (korisnik)
+
 ### Faza 3: ACR
 
-- [ ] Proveriti Azure prijavu i cene
+- [x] Proveriti Azure prijavu i cene
+- [ ] Napraviti budget alert, pre prvog Azure resursa (korisnik)
 - [ ] Resource group i registry
 - [ ] Push image-a u ACR
 
@@ -416,7 +449,7 @@ Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
 
 - [ ] AKS klaster
 - [ ] Povlačenje image-a iz ACR-a preko Managed Identity
-- [ ] Deploy aplikacije i javni pristup
+- [ ] Deploy aplikacije i javni pristup preko Gateway API-ja (`Gateway` i `HTTPRoute`)
 - [ ] Skaliranje
 - [ ] RBAC sa najmanjim potrebnim pravima
 - [ ] Obrisati resurse i potvrditi da su obrisani
@@ -442,3 +475,4 @@ Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
 | 2026-12-22 | Bez CPU limita, samo `requests.cpu` i limit za memoriju | CPU limit usporava aplikaciju i kad je node slobodan; upozorenje editora se svesno ignoriše |
 | 2026-12-22 | U dokumentaciji su sopstveni Mermaid dijagrami, a slajdovi iz `docs/images/` ipak idu u repo | Odluka korisnika; prvobitno su bili u `.gitignore` jer su materijal sa kursa |
 | 2026-12-25 | Šablon za Secret se zove `secret.yaml.example`, a ne `*.yaml` | `kubectl apply -f k8s/` ga preskače, pa ne može da pregazi pravi Secret |
+| 2026-12-26 | Gateway API na AKS-u umesto lokalne vežbe sa Ingress-om | Ingress API se više ne razvija, Ingress NGINX je povučen, a AKS prelazi na Gateway API |

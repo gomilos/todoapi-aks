@@ -194,7 +194,7 @@ Namespace "training"
 | Service | Stalno ime i adresa ispred podova koji se menjaju | `todoapi` |
 | ConfigMap | Obična podešavanja | `APP_GREETING` |
 | Secret | Osetljiva podešavanja | probna vrednost |
-| Ingress | HTTP pravila po hostu i putanji. Radi samo ako u klasteru postoji ingress controller | opciono |
+| Ingress | HTTP pravila po hostu i putanji. Radi samo ako u klasteru postoji ingress controller | samo kao pojam; na AKS-u koristimo Gateway API |
 
 **Secret nije enkripcija.** Vrednost u YAML-u je base64 i svako može da je pročita, zato pravi Secret ne ide u git.
 
@@ -245,6 +245,42 @@ Ako je `Endpoints` prazan, selector ne odgovara labeli ili nijedan pod nije spre
 Kako se ovi portovi koriste sa tvog računara, piše u odeljku [Pristup aplikaciji: `port-forward`](#pristup-aplikaciji-port-forward).
 
 Izvor: [Service](https://kubernetes.io/docs/concepts/services-networking/service/)
+
+### Ingress i Gateway API: ulaz spolja
+
+Ingress je skup pravila koja kažu kom Service-u ide HTTP zahtev spolja, prema domenu i putanji.
+
+```text
+korisnik
+   │  http://todo.local/
+   ▼
+Ingress controller      program koji prima zahteve i čita pravila
+   │  pravilo: host todo.local, putanja / → Service todoapi:80
+   ▼
+Service "todoapi"
+   ▼
+Pod 1 ili Pod 2
+```
+
+- **Ingress** je objekat sa pravilima. Sam ne radi ništa.
+- **Ingress controller** je program koji ta pravila sprovodi i instalira se posebno. Na našem lokalnom klasteru ga nema.
+- **Zašto ne samo `LoadBalancer`:** on daje spoljnu adresu jednom Service-u. Ingress je jedan ulaz za više aplikacija, sa HTTPS-om na jednom mestu.
+
+**Gateway API je naslednik.** Ingress API ostaje u Kubernetesu, ali se više ne razvija, a Kubernetes preporučuje Gateway API. Controller Ingress NGINX se od marta 2026. više ne održava, a AKS prelazi na Gateway API.
+
+| Gateway API objekat | Čemu služi |
+| --- | --- |
+| `GatewayClass` | Koji controller sprovodi pravila |
+| `Gateway` | Ulaz: port, protokol, HTTPS |
+| `HTTPRoute` | Pravila po domenu i putanji, koja vode do Service-a |
+
+I ovde mora da postoji controller. Vežba je u fazi 4, na AKS-u.
+
+Izvori:
+
+- [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)
+- [Gateway API](https://kubernetes.io/docs/concepts/services-networking/gateway/)
+- [Ingress na AKS-u](https://learn.microsoft.com/azure/aks/concepts-network-ingress)
 
 ### ConfigMap: podešavanja van image-a
 
@@ -330,6 +366,12 @@ Izvori:
 - [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)
 - [Managing Secrets using Configuration File](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-config-file/)
 - [Distribute Credentials Securely Using Secrets](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)
+
+### Storage: podaci van kontejnera
+
+Fajlovi u samom kontejneru nestaju pri restartu. Volume čuva podatke duže: `emptyDir` koliko traje pod, a PVC (PersistentVolumeClaim) i posle brisanja poda.
+
+Tipovi volume-a i vežba korak po korak su u fajlu [Storage](Storage.md).
 
 ## Kako izgleda manifest
 
@@ -531,6 +573,8 @@ Izvori:
 - [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
 
 ### Rollout i rollback
+
+Pregled svih načina isporuke (rolling update, blue-green, canary), sa dijagramima, je u fajlu [Deployment opcije](Deployment_opcije.md).
 
 Svaka izmena šablona poda (npr. novi tag image-a) pravi novi ReplicaSet i novu reviziju. Stari ReplicaSet ostaje sa 0 podova, pa može ponovo da se upotrebi.
 
@@ -783,3 +827,4 @@ Izvori:
 - [Kubernetes koncepti](https://kubernetes.io/docs/concepts/)
 - [kubectl podsetnik](https://kubernetes.io/docs/reference/kubectl/quick-reference/)
 - [AKS dokumentacija](https://learn.microsoft.com/azure/aks/)
+- [Kurs: Kubernetes for Software Development: Deploying Your Code](https://app.pluralsight.com/ilx/video-courses/kubernetes-software-development-deploying-code/course-overview) (Pluralsight, potrebna prijava)

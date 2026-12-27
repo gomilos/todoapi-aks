@@ -5,10 +5,21 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-27
+
+| Šta | Zašto |
+| --- | --- |
+| U `docs/Storage.md` dodat primer sa kursa (MongoDB, Secret, PVC, StatefulSet), prilagođen našem klasteru, i plan u `Steps TODO.md`; vežba još nije urađena | Da se vidi baza čiji podaci prežive brisanje poda; folder sa Windows-a zamenjen je PVC-om jer ga MongoDB image tamo ne podržava |
+| Dodat `docs/Storage.md` (tipovi volume-a sa slajda kursa, PVC/PV/StorageClass i vežba), link u `docs/Kubernetes_osnove.md` i plan u `Steps TODO.md`; vežba još nije urađena | Da objašnjenje i koraci budu spremni kad krenemo sa vežbom o tome koliko podaci traju |
+| Link ka kursu „Deploying Your Code“ dodat i u `Steps TODO.md` i u izvore u `docs/Kubernetes_osnove.md` | Da se kurs otvori direktno iz plana i iz osnova |
+| Dodat `docs/Deployment_opcije.md` (slajdovi kursa kao tekst i dijagrami, link ka kursu), link u `docs/Kubernetes_osnove.md` i plan vežbi u `Steps TODO.md`; vežbe još nisu urađene | Da rolling update, canary i blue-green budu objašnjeni na našem primeru i da uđu među sledeće korake |
+
 ## 2026-12-26
 
 | Šta | Zašto |
 | --- | --- |
+| Provereni Azure prijava i cena ACR-a (Basic, West Europe: 0,1666 USD dnevno, 10 GiB uključeno); budžet nije nađen, pa je budget alert dodat kao korak u `Steps TODO.md` | Da se troškovi znaju i prate pre prvog Azure resursa |
+| Lokalna vežba sa Ingress-om zamenjena Gateway API-jem u fazi 4; u `docs/Kubernetes_osnove.md` dodat odeljak o oba | Ingress API se više ne razvija, Ingress NGINX je povučen, a AKS prelazi na Gateway API |
 | U `docs/Kubernetes_osnove.md` dodat zaključak iz ogleda sa Service-om bez endpointa | Da rezultat i redosled provere ostanu uz objašnjenje greške |
 | Popravka: `app: todoapi` vraćen u selector u `k8s/service.yaml` i primenjen; obe IP adrese su se vratile, a `87v9t` i `prw7t` su ostali isti | Potvrđeno da izmena Service-a ne pokreće rollout i ne dira podove |
 | Ogled: u Service primenjen pogrešan selector `app: todo-api`; EndpointSlice je ostao bez adresa, `port-forward` preko Service-a nije radio, a direktno do poda jeste | Potvrđeno da Service nalazi podove samo po labelama i da aplikacija može da radi iako je Service ne vidi |

@@ -405,11 +405,19 @@ Ako se selector i labela ne poklapaju, Service postoji, ali nema kome da prosled
 
 ## Probe
 
-| Proba | Pitanje | Ako ne prolazi |
-| --- | --- | --- |
-| readiness | Da li pod može da prima zahteve? | Service mu ne šalje saobraćaj, pod se ne restartuje |
-| liveness | Da li je aplikacija zaglavljena? | kontejner se restartuje |
-| startup | Da li se aplikacija podigla? | ostale probe čekaju; posle previše neuspeha kontejner se restartuje |
+| Proba | Pitanje | Ako ne prolazi | Podrazumevano |
+| --- | --- | --- | --- |
+| readiness | Da li pod može da prima zahteve **upravo sada**? | Service mu ne šalje saobraćaj, pod se ne restartuje. Radi tokom celog veka kontejnera, ne samo pri startu | — |
+| liveness | Da li je aplikacija zaglavljena (stuck)? | kontejner se restartuje | restart posle 3 uzastopna neuspeha ⚠️ proveri `failureThreshold` za konkretni klaster |
+| startup | Da li se aplikacija podigla? | dok ne prođe, **ni readiness ni liveness se uopšte ne pokreću**; posle previše neuspeha kontejner se ubija i restartuje | npr. 30 provera na 10 s = do 5 minuta grace perioda za spor start ⚠️ opšti default iz posta, proveri `periodSeconds` / `failureThreshold` za svoj slučaj |
+
+**Zašto startup proba postoji (čest problem):** ako aplikaciji treba npr. 60 s da se podigne, a liveness proba kreće odmah i ne prođe, Kubernetes je proglašava zaglavljenom i restartuje — iznova i iznova, iako je kod ispravan i samo mu treba više vremena. Startup proba to rešava tako što liveness/readiness uopšte ne počinju da se pitaju dok startup ne prođe makar jednom.
+
+**Česta zamka:** liveness ne sme da proverava bazu ili drugu spoljnu zavisnost. Ako baza padne, sve zdrave kopije bi se restartovale istovremeno (kaskadni pad) — zavisnosti idu samo u readiness.
+
+**Pravilo izbora:** startup za spor start aplikacije; readiness za probleme koji prođu sami ako se malo sačeka (privremeno nedostupna zavisnost); liveness samo za ono što restart stvarno popravlja (npr. deadlock).
+
+Izvor za detalje o startup probi i brojeve iznad: LinkedIn post o liveness/readiness/startup probama (autor nije vidljiv na screenshotu, 27. dec 2026) — brojevi su opšti primer iz posta, ne garantovani default za svaku verziju/platformu.
 
 ## Requests i limits
 

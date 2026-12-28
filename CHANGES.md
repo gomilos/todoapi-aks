@@ -9,6 +9,11 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/Kubernetes_osnove.md` dodata tabela: tip pretplate, pricing plan (SKU) i savings plan, sa komandom za proveru plana registry-ja | Da se plan Basic za ACR ne meša sa planom Azure naloga; na nalogu ne treba ništa menjati |
+| Dodat `docs/AKS_vezba.md` sa komandama od pripreme do brisanja klastera, i link u `docs/Kubernetes_osnove.md`; vežba još nije urađena | Da korisnik sam pokreće proverene komande i da zna cenu pre pravljenja klastera |
+| U `docs/Kubernetes_osnove.md` dodata cena Load Balancer-a i primer sa `D4als_v6` | AKS pravi Load Balancer i bez javnog Service-a, pa ulazi u trošak |
+| Upisano da su ACR i `rg-acr-vezbe` obrisani posle faze 3; AKS vežba zato počinje pravljenjem novog ACR-a | Provereno u Azure activity log-u; registry se naplaćuje dok postoji, a uputstvo mora da odgovara stvarnom stanju |
+| Faza 3 (ACR) označena kao završena; upisano da je rađena u projektu `TestDevOps_2026` (Azure DevOps): registry Basic, konekcija `acr-conn` sa ulogom `AcrPush`, image `healthapi` | Da se zna gde je ACR deo rađen, jer u ovom repou nema njegovog pipeline-a |
 | U `docs/Kubernetes_osnove.md` dodat odeljak o tome šta se naplaćuje za ACR i AKS, sa cenama za West Europe | Da se pre pravljenja resursa zna šta košta i kako se naplata zaustavlja |
 | Proveren budžet `vezbe-budjet` (10 USD mesečno, upozorenja na 50% stvarnog i 100% predviđenog troška) i štikliran u `Steps TODO.md` | Budget alert je uslov za prvi Azure resurs; ranije nije nađen jer je na nivou billing account-a, a ne pretplate |
 | U `Steps TODO.md`, uz fazu 3, dodat pregled gde je šta za ACR i AKS, uključujući projekat `TestDevOps_2026`, i napomena da budžet već postoji | Da se zna gde je koji deo rađen, jer je podeljen na dva projekta |

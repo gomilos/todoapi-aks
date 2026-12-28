@@ -837,6 +837,22 @@ Izvori:
 
 Cene su u USD za region West Europe, proverene 2026-12-28. Pre pravljenja resursa ih proveri ponovo.
 
+### Tip pretplate, pricing plan i savings plan
+
+„Basic“ je plan samog registry-ja, a ne Azure naloga. Bira se pri pravljenju (`--sku Basic`), pa na nalogu ne treba ništa menjati.
+
+| Pojam | Na šta se odnosi | Kod nas |
+| --- | --- | --- |
+| **Tip pretplate** (offer) | Kako se plaća Azure | Pay-as-you-go: plaća se samo ono što se napravi |
+| **Pricing plan** (SKU) | Jedan resurs, npr. ACR: Basic, Standard ili Premium | Basic, dok registry postoji |
+| **Savings plan** | Popust uz obavezu potrošnje na 1 ili 3 godine, za računarske resurse i baze | Ne treba: ACR nije na listi, a plan ne može da se otkaže |
+
+Provera plana registry-ja (samo čita; prazan izlaz znači da registry ne postoji):
+
+```powershell
+az acr list --query "[].{ime:name, plan:sku.name}" -o table
+```
+
 ### Cena ACR-a (Basic)
 
 | Stavka | Cena |
@@ -852,7 +868,8 @@ Cene su u USD za region West Europe, proverene 2026-12-28. Pre pravljenja resurs
 | **Nodovi (glavni trošak)** | npr. `D4as_v5` (4 vCPU): 0,208 na sat po nodu |
 | Diskovi nodova | zavisi od tipa i veličine, npr. Premium P10: 21,68 mesečno |
 | Javna IP adresa | 0,005 na sat po adresi |
-| Load Balancer i izlazni saobraćaj | naplaćuju se posebno; cena još nije proverena |
+| Load Balancer (Standard) | 0,025 na sat (do 5 pravila) i 0,005 po GB; AKS ga pravi i za izlazni saobraćaj |
+| Izlazni saobraćaj ka internetu | naplaćuje se posebno; cena još nije proverena |
 | Monitoring (Log Analytics) | po količini podataka; u prvoj vežbi ga ne uključujemo |
 
 - **Ne naplaćuju se sami po sebi:** podovi, Deployment-i i Service-i. Service tipa `LoadBalancer` ili Gateway, međutim, može da napravi javnu IP adresu.
@@ -862,6 +879,7 @@ Cene su u USD za region West Europe, proverene 2026-12-28. Pre pravljenja resurs
 
 | Varijanta | 3 sata | 24 sata | Mesec (730 sati) |
 | --- | --- | --- | --- |
+| 2 × `D4als_v6` (izabrano za [AKS vežbu](AKS_vezba.md)) | 1,16 | 9,31 | oko 283 |
 | 2 × `D4as_v5` (prema zahtevima za system node pool) | 1,25 | 10 | oko 304 |
 | 1 × `D2as_v5` (2 vCPU, ispod dokumentovanog minimuma) | 0,31 | 2,50 | oko 76 |
 
@@ -875,6 +893,10 @@ Dva `D4as_v5` noda za 24 sata potroše ceo mesečni budžet od 10 USD. Budžet s
 Izvori:
 
 - [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices)
+- [Tip pretplate (offer)](https://learn.microsoft.com/azure/cost-management-billing/manage/switch-azure-offer)
+- [ACR planovi](https://learn.microsoft.com/azure/container-registry/container-registry-skus)
+- [Šta pokriva savings plan](https://learn.microsoft.com/azure/cost-management-billing/savings-plan/savings-plan-overview)
+- [Otkazivanje savings plana](https://learn.microsoft.com/azure/cost-management-billing/savings-plan/manage-savings-plan)
 - [AKS nivoi](https://learn.microsoft.com/azure/aks/free-standard-pricing-tiers)
 - [Troškovi AKS-a](https://learn.microsoft.com/azure/architecture/aws-professional/eks-to-aks/cost-management)
 - [Zahtevi za system node pool](https://learn.microsoft.com/azure/aks/use-system-pools)

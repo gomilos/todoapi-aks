@@ -4,7 +4,7 @@ Ovde su plan po fazama i odluke.
 Šta je urađeno i zašto piše u [dnevniku izmena](CHANGES.md).
 Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md).
 
-**Trenutno:** faze 1 i 2 su završene (2026-12-22 i 2026-12-26), a na redu su dodatne lokalne vežbe. Faza 3 (ACR) je u pripremi: provereni su Azure prijava, cene i budžet, a resursi još nisu napravljeni. Faza 4 (AKS) nije počela.
+**Trenutno:** faze 1 i 2 su završene (2026-12-22 i 2026-12-26), a na redu su dodatne lokalne vežbe. Faza 3 (ACR) je završena 2026-12-28, u projektu `TestDevOps_2026` (Azure DevOps), a registry je zatim obrisan. Za fazu 4 (AKS) komande su spremne, a klaster još nije napravljen.
 
 **Sledeći korak** (najnoviji na dnu, urađeni ostaju kao istorija):
 
@@ -21,7 +21,9 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Napraviti budget alert, pre prvog Azure resursa (korisnik)
 - [ ] Deployment opcije: rolling update, canary i blue-green, lokalno ([plan](#dodatno-deployment-opcije-lokalno))
 - [ ] Storage: `emptyDir`, PVC i ConfigMap kao fajl, lokalno ([plan](#dodatno-storage-lokalno))
-- [ ] Napraviti resource group i ACR (korisnik, faza 3)
+- [x] Napraviti resource group i ACR (korisnik, faza 3)
+- [ ] AKS vežba: priprema i novi ACR, koraci 1–4 (korisnik, [uputstvo](docs/AKS_vezba.md))
+- [ ] AKS vežba: klaster, deploy i brisanje istog dana, koraci 5–12 (korisnik)
 
 ## Koraci
 
@@ -443,27 +445,39 @@ Objašnjenja, manifest i komande su u fajlu [Storage](docs/Storage.md).
 - [x] Napraviti budget alert, pre prvog Azure resursa (korisnik)
   - Budžet `vezbe-budjet` (10 USD mesečno) važi za ceo billing account; upozorenja su Actual 50% i Forecasted 100%, na email (provereno 2026-12-28)
 - [x] Objasniti uloge `AcrPush` i `AcrPull`, role assignment i service principal ([Azure RBAC](docs/Azure_RBAC.md))
-- [ ] Resource group i registry
-- [ ] Push image-a u ACR
+- [x] Resource group `rg-acr-vezbe` i registry, Basic plan, West Europe (korisnik)
+- [x] Push image-a u ACR iz Azure Pipelines (korisnik)
+
+Push je rađen u projektu **`TestDevOps_2026`** (Azure DevOps), a ne u ovom repou. Pipeline tamo pravi image `healthapi` i šalje ga u ACR preko konekcije `acr-conn`, koja ima samo ulogu `AcrPush` (PR 11, build 27). Povlačenje na lokalni računar je provereno. Koraci i slike su u tom projektu, u fajlu `Plan5_Azure_DevOps_CICD.md`, korak 10.
+
+Registry i `rg-acr-vezbe` su obrisani istog dana, pa se više ne naplaćuju. U [AKS vežbi](docs/AKS_vezba.md), korak 4, pravi se novi ACR i u njega šalje `todoapi`.
+
+Dok registry ne postoji, Docker stage u pipeline-u projekta `TestDevOps_2026` ne može da uspe. Kad se ACR ponovo napravi, konekciji `acr-conn` treba opet dodeliti `AcrPush`, jer je i ta uloga obrisana.
 
 #### Gde je šta za ACR i AKS
 
 | Tema | Gde | Stanje |
 | --- | --- | --- |
 | Uloge i pristup za ACR i AKS | [Azure RBAC](docs/Azure_RBAC.md) | Napisano 2026-12-28 |
-| Push image-a u ACR iz Azure Pipelines | Projekat `TestDevOps_2026` (Azure DevOps), grana `feature/acr`, `Plan5_Azure_DevOps_CICD.md`, korak 10 | Plan postoji; ACR, konekcija `acr-conn` i izmena YAML-a još nisu urađeni |
+| Push image-a u ACR iz Azure Pipelines | Projekat `TestDevOps_2026` (Azure DevOps), grana `main`, `Plan5_Azure_DevOps_CICD.md`, korak 10 | Završeno 2026-12-28 |
+| Komande za AKS | [AKS vežba](docs/AKS_vezba.md) | Napisano 2026-12-28, vežba nije počela |
 | Redosled koraka za AKS | [Referenca iz kursa](#referenca-redosled-koraka-iz-kursa) u fazi 4 | Zapisano 2026-12-27, vežba nije počela |
-| Cene ACR-a i AKS-a | [Šta se naplaćuje](docs/Kubernetes_osnove.md#šta-se-naplaćuje-acr-i-aks) | Provereno 2026-12-28; za AKS ostaju Load Balancer i izlazni saobraćaj |
+| Cene ACR-a i AKS-a | [Šta se naplaćuje](docs/Kubernetes_osnove.md#šta-se-naplaćuje-acr-i-aks) | Provereno 2026-12-28; za AKS ostaje izlazni saobraćaj |
 
-Postojeća konekcija `dockerhub-conn` važi samo za Docker Hub, pa za ACR treba nova, `acr-conn`.
+Konekcija `dockerhub-conn` važi samo za Docker Hub, pa je za ACR napravljena nova, `acr-conn`.
 
 ### Faza 4: AKS
 
 Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
+Komande su u fajlu [AKS vežba](docs/AKS_vezba.md); pokreće ih korisnik.
 
+- [x] Pripremiti komande i proveriti cene, verzije i veličine VM-ova (agent)
+- [ ] Registrovati provider-e i proveriti kvotu
+- [ ] Napraviti novi ACR i poslati `todoapi:v2`
 - [ ] AKS klaster
 - [ ] Povlačenje image-a iz ACR-a preko Managed Identity ([uloga `AcrPull`](docs/Azure_RBAC.md#primer-acr-i-aks))
-- [ ] Deploy aplikacije i javni pristup preko Gateway API-ja (`Gateway` i `HTTPRoute`)
+- [ ] Deploy aplikacije i provera preko `port-forward`
+- [ ] Javni pristup preko Gateway API-ja (`Gateway` i `HTTPRoute`), u sledećoj vežbi
 - [ ] Skaliranje
 - [ ] RBAC sa najmanjim potrebnim pravima
 - [ ] Obrisati resurse i potvrditi da su obrisani
@@ -484,7 +498,7 @@ Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u
 | Image | Javni registry, tag `latest` | ACR (faza 3), tag sa verzijom |
 | Pristup registry-ju | Nije potreban | `--attach-acr`, koji klasteru dodeljuje ulogu `AcrPull` |
 | Verzija Kubernetesa | 1.32.5, van standardne podrške od marta 2026 | [Podržana verzija](https://learn.microsoft.com/azure/aks/supported-kubernetes-versions), sada 1.35, 1.36 ili 1.37 |
-| Node | Jedan `standard_a2_v2`; serija Av2 [se gasi 2028-11-15](https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/retirements-and-capacity-restrictions) | Bira se uz proveru cena i [zahteva za system node pool](https://learn.microsoft.com/azure/aks/use-system-pools) |
+| Node | Jedan `standard_a2_v2`; serija Av2 [se gasi 2028-11-15](https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/retirements-and-capacity-restrictions) | Dva `Standard_D4als_v6`, prema [zahtevima za system node pool](https://learn.microsoft.com/azure/aks/use-system-pools) |
 | Javni pristup | Service tipa `LoadBalancer` | Gateway API |
 | Monitoring | `--enable-addons monitoring` | Izostavlja se u prvoj vežbi, jer može dodatno da se naplaćuje |
 | Brisanje | `az aks delete`, briše samo klaster | Briše se cela resource group napravljena za vežbu |
@@ -511,3 +525,4 @@ Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u
 | 2026-12-22 | U dokumentaciji su sopstveni Mermaid dijagrami, a slajdovi iz `docs/images/` ipak idu u repo | Odluka korisnika; prvobitno su bili u `.gitignore` jer su materijal sa kursa |
 | 2026-12-25 | Šablon za Secret se zove `secret.yaml.example`, a ne `*.yaml` | `kubectl apply -f k8s/` ga preskače, pa ne može da pregazi pravi Secret |
 | 2026-12-26 | Gateway API na AKS-u umesto lokalne vežbe sa Ingress-om | Ingress API se više ne razvija, Ingress NGINX je povučen, a AKS prelazi na Gateway API |
+| 2026-12-28 | Za AKS dva noda `Standard_D4als_v6`, u zasebnoj grupi `rg-aks-vezbe` | Ispunjava zahteve za system node pool, jeftiniji je od `D4as_v5` i nema ograničenja za našu pretplatu; brisanje klastera ne dira ACR |

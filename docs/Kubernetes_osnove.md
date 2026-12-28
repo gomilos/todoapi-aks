@@ -2,6 +2,7 @@
 
 Praktičan podsetnik uz projekat TodoApi. Dopunjuje se kako prolazimo faze.
 Koraci su u fajlu [Steps TODO.md](../Steps%20TODO.md), a dnevnik u [CHANGES.md](../CHANGES.md).
+Pristup Azure resursima (role assignment, service principal) objašnjen je u fajlu [Azure RBAC](Azure_RBAC.md).
 
 ## Glavna ideja
 
@@ -829,6 +830,54 @@ Izvori:
 
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
 - [Debug Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/)
+
+## Šta se naplaćuje: ACR i AKS
+
+**ACR** se naplaćuje po danu dok registry postoji. **AKS** se naplaćuje najviše kroz virtuelne mašine (nodove), po vremenu dok rade, čak i kad aplikaciju niko ne koristi.
+
+Cene su u USD za region West Europe, proverene 2026-12-28. Pre pravljenja resursa ih proveri ponovo.
+
+### Cena ACR-a (Basic)
+
+| Stavka | Cena |
+| --- | --- |
+| Registry | 0,1666 dnevno (oko 5 za 30 dana), bez obzira na korišćenje |
+| Prostor | 10 GiB uključeno, preko toga 0,10 po GB mesečno |
+
+### Cena AKS-a
+
+| Stavka | Cena |
+| --- | --- |
+| Upravljanje klasterom | Free nivo: 0; Standard: 0,10 na sat |
+| **Nodovi (glavni trošak)** | npr. `D4as_v5` (4 vCPU): 0,208 na sat po nodu |
+| Diskovi nodova | zavisi od tipa i veličine, npr. Premium P10: 21,68 mesečno |
+| Javna IP adresa | 0,005 na sat po adresi |
+| Load Balancer i izlazni saobraćaj | naplaćuju se posebno; cena još nije proverena |
+| Monitoring (Log Analytics) | po količini podataka; u prvoj vežbi ga ne uključujemo |
+
+- **Ne naplaćuju se sami po sebi:** podovi, Deployment-i i Service-i. Service tipa `LoadBalancer` ili Gateway, međutim, može da napravi javnu IP adresu.
+- **Proveriti pre faze 4:** u cenovniku postoji i stavka `FreeTierInfrastructureCost` (0,05 na sat). Dokumentacija kaže da je Free nivo besplatan, a objašnjenje za tu stavku nismo našli.
+
+### Primer: koliko koštaju nodovi
+
+| Varijanta | 3 sata | 24 sata | Mesec (730 sati) |
+| --- | --- | --- | --- |
+| 2 × `D4as_v5` (prema zahtevima za system node pool) | 1,25 | 10 | oko 304 |
+| 1 × `D2as_v5` (2 vCPU, ispod dokumentovanog minimuma) | 0,31 | 2,50 | oko 76 |
+
+Dva `D4as_v5` noda za 24 sata potroše ceo mesečni budžet od 10 USD. Budžet samo šalje email i ne zaustavlja potrošnju.
+
+### Kako se zaustavlja naplata
+
+- **Brisanje cele resource group** (`az group delete`) uklanja klaster i sve ostalo u njoj. Tako završavamo svaku vežbu.
+- **`az aks stop`** gasi control plane i nodove, ali se ACR i zadržana javna IP adresa i dalje naplaćuju.
+
+Izvori:
+
+- [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices)
+- [AKS nivoi](https://learn.microsoft.com/azure/aks/free-standard-pricing-tiers)
+- [Troškovi AKS-a](https://learn.microsoft.com/azure/architecture/aws-professional/eks-to-aks/cost-management)
+- [Zahtevi za system node pool](https://learn.microsoft.com/azure/aks/use-system-pools)
 
 ## Izvori
 

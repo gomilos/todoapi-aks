@@ -5,10 +5,20 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-28
+
+| Šta | Zašto |
+| --- | --- |
+| U `docs/Kubernetes_osnove.md` dodat odeljak o tome šta se naplaćuje za ACR i AKS, sa cenama za West Europe | Da se pre pravljenja resursa zna šta košta i kako se naplata zaustavlja |
+| Proveren budžet `vezbe-budjet` (10 USD mesečno, upozorenja na 50% stvarnog i 100% predviđenog troška) i štikliran u `Steps TODO.md` | Budget alert je uslov za prvi Azure resurs; ranije nije nađen jer je na nivou billing account-a, a ne pretplate |
+| U `Steps TODO.md`, uz fazu 3, dodat pregled gde je šta za ACR i AKS, uključujući projekat `TestDevOps_2026`, i napomena da budžet već postoji | Da se zna gde je koji deo rađen, jer je podeljen na dva projekta |
+| Dodat `docs/Azure_RBAC.md` sa dijagramima za role assignment i service principal, razlikom između control plane i data plane uloga i linkom ka kursu „Azure IAM: Core Concepts“, i link u `docs/Kubernetes_osnove.md` | Da bude jasno ko, šta i gde sme pre dodele uloga `AcrPush` i `AcrPull` |
+
 ## 2026-12-27
 
 | Šta | Zašto |
 | --- | --- |
+| U `Steps TODO.md`, uz fazu 4, dodati redosled AKS koraka i GitHub repo kursa „Kubernetes for Software Development: Moving to the Cloud“ (autor Travis Thomsen), sa razlikama u odnosu na naš plan | Da se kurs koristi kao vodič, a da se zastarele komande ne kopiraju doslovno |
 | U `docs/Storage.md` dodat primer sa kursa (MongoDB, Secret, PVC, StatefulSet), prilagođen našem klasteru, i plan u `Steps TODO.md`; vežba još nije urađena | Da se vidi baza čiji podaci prežive brisanje poda; folder sa Windows-a zamenjen je PVC-om jer ga MongoDB image tamo ne podržava |
 | Dodat `docs/Storage.md` (tipovi volume-a sa slajda kursa, PVC/PV/StorageClass i vežba), link u `docs/Kubernetes_osnove.md` i plan u `Steps TODO.md`; vežba još nije urađena | Da objašnjenje i koraci budu spremni kad krenemo sa vežbom o tome koliko podaci traju |
 | Link ka kursu „Deploying Your Code“ dodat i u `Steps TODO.md` i u izvore u `docs/Kubernetes_osnove.md` | Da se kurs otvori direktno iz plana i iz osnova |

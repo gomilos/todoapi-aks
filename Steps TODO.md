@@ -4,7 +4,7 @@ Ovde su plan po fazama i odluke.
 Šta je urađeno i zašto piše u [dnevniku izmena](CHANGES.md).
 Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osnove.md).
 
-**Trenutno:** faze 1 i 2 su završene (2026-12-22 i 2026-12-26), a na redu su dodatne lokalne vežbe. Faza 3 (ACR) i faza 4 (AKS) još nisu počele; provereni su samo Azure prijava i cene.
+**Trenutno:** faze 1 i 2 su završene (2026-12-22 i 2026-12-26), a na redu su dodatne lokalne vežbe. Faza 3 (ACR) je u pripremi: provereni su Azure prijava, cene i budžet, a resursi još nisu napravljeni. Faza 4 (AKS) nije počela.
 
 **Sledeći korak** (najnoviji na dnu, urađeni ostaju kao istorija):
 
@@ -18,9 +18,10 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Namerni ImagePullBackOff i popravka
 - [x] Namerni Service bez endpointa i popravka
 - [x] Proveriti Azure prijavu i cene
-- [ ] Napraviti budget alert, pre prvog Azure resursa (korisnik)
+- [x] Napraviti budget alert, pre prvog Azure resursa (korisnik)
 - [ ] Deployment opcije: rolling update, canary i blue-green, lokalno ([plan](#dodatno-deployment-opcije-lokalno))
 - [ ] Storage: `emptyDir`, PVC i ConfigMap kao fajl, lokalno ([plan](#dodatno-storage-lokalno))
+- [ ] Napraviti resource group i ACR (korisnik, faza 3)
 
 ## Koraci
 
@@ -439,20 +440,54 @@ Objašnjenja, manifest i komande su u fajlu [Storage](docs/Storage.md).
 ### Faza 3: ACR
 
 - [x] Proveriti Azure prijavu i cene
-- [ ] Napraviti budget alert, pre prvog Azure resursa (korisnik)
+- [x] Napraviti budget alert, pre prvog Azure resursa (korisnik)
+  - Budžet `vezbe-budjet` (10 USD mesečno) važi za ceo billing account; upozorenja su Actual 50% i Forecasted 100%, na email (provereno 2026-12-28)
+- [x] Objasniti uloge `AcrPush` i `AcrPull`, role assignment i service principal ([Azure RBAC](docs/Azure_RBAC.md))
 - [ ] Resource group i registry
 - [ ] Push image-a u ACR
+
+#### Gde je šta za ACR i AKS
+
+| Tema | Gde | Stanje |
+| --- | --- | --- |
+| Uloge i pristup za ACR i AKS | [Azure RBAC](docs/Azure_RBAC.md) | Napisano 2026-12-28 |
+| Push image-a u ACR iz Azure Pipelines | Projekat `TestDevOps_2026` (Azure DevOps), grana `feature/acr`, `Plan5_Azure_DevOps_CICD.md`, korak 10 | Plan postoji; ACR, konekcija `acr-conn` i izmena YAML-a još nisu urađeni |
+| Redosled koraka za AKS | [Referenca iz kursa](#referenca-redosled-koraka-iz-kursa) u fazi 4 | Zapisano 2026-12-27, vežba nije počela |
+| Cene ACR-a i AKS-a | [Šta se naplaćuje](docs/Kubernetes_osnove.md#šta-se-naplaćuje-acr-i-aks) | Provereno 2026-12-28; za AKS ostaju Load Balancer i izlazni saobraćaj |
+
+Postojeća konekcija `dockerhub-conn` važi samo za Docker Hub, pa za ACR treba nova, `acr-conn`.
 
 ### Faza 4: AKS
 
 Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
 
 - [ ] AKS klaster
-- [ ] Povlačenje image-a iz ACR-a preko Managed Identity
+- [ ] Povlačenje image-a iz ACR-a preko Managed Identity ([uloga `AcrPull`](docs/Azure_RBAC.md#primer-acr-i-aks))
 - [ ] Deploy aplikacije i javni pristup preko Gateway API-ja (`Gateway` i `HTTPRoute`)
 - [ ] Skaliranje
 - [ ] RBAC sa najmanjim potrebnim pravima
 - [ ] Obrisati resurse i potvrditi da su obrisani
+
+#### Referenca: redosled koraka iz kursa
+
+Izvor je kurs „Kubernetes for Software Development: Moving to the Cloud“, autor Travis Thomsen, modul 4:
+
+- [GitHub repo kursa](https://github.com/rivethead42/kubernetes-for-software-development-moving-to-the-cloud)
+- [Komande za modul 4](https://github.com/rivethead42/kubernetes-for-software-development-moving-to-the-cloud/blob/module04/Commands.md)
+
+Redosled u kursu: resource group, AKS klaster, `get-credentials`, Deployment i Service, HPA, upgrade klastera, cluster autoscaler, brisanje klastera.
+
+Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u julu 2025. Razlike su proverene 2026-12-27:
+
+| Tema | U kursu | Kod nas |
+| --- | --- | --- |
+| Image | Javni registry, tag `latest` | ACR (faza 3), tag sa verzijom |
+| Pristup registry-ju | Nije potreban | `--attach-acr`, koji klasteru dodeljuje ulogu `AcrPull` |
+| Verzija Kubernetesa | 1.32.5, van standardne podrške od marta 2026 | [Podržana verzija](https://learn.microsoft.com/azure/aks/supported-kubernetes-versions), sada 1.35, 1.36 ili 1.37 |
+| Node | Jedan `standard_a2_v2`; serija Av2 [se gasi 2028-11-15](https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/retirements-and-capacity-restrictions) | Bira se uz proveru cena i [zahteva za system node pool](https://learn.microsoft.com/azure/aks/use-system-pools) |
+| Javni pristup | Service tipa `LoadBalancer` | Gateway API |
+| Monitoring | `--enable-addons monitoring` | Izostavlja se u prvoj vežbi, jer može dodatno da se naplaćuje |
+| Brisanje | `az aks delete`, briše samo klaster | Briše se cela resource group napravljena za vežbu |
 
 ### Faza 5: Automatizacija i završetak
 

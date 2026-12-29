@@ -22,10 +22,10 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [ ] Deployment opcije: rolling update, canary i blue-green, lokalno ([plan](#dodatno-deployment-opcije-lokalno))
 - [ ] Storage: `emptyDir`, PVC i ConfigMap kao fajl, lokalno ([plan](#dodatno-storage-lokalno))
 - [x] Napraviti resource group i ACR (korisnik, faza 3)
-- [ ] AKS vežba: priprema i novi ACR, koraci 1–4 (korisnik, [uputstvo](docs/AKS_vezba.md))
+- [x] AKS vežba: priprema i novi ACR, koraci 1–4 (korisnik, [uputstvo](docs/AKS_vezba.md))
 - [ ] AKS vežba: klaster, deploy i brisanje istog dana, koraci 5–12 (korisnik)
 - [x] Napraviti plan za faze 4 i 5 ([tri sesije](#plan-tri-sesije-sa-klasterom))
-- [ ] Registrovati provider-e i proveriti kvotu, koraci 1–3 iz AKS vežbe, besplatno (korisnik)
+- [x] Registrovati provider-e i proveriti kvotu, koraci 1–3 iz AKS vežbe, besplatno (korisnik)
 
 ## Koraci
 
@@ -474,8 +474,8 @@ Klaster se naplaćuje dok postoji. Svaka vežba se završava brisanjem resursa.
 Komande su u fajlu [AKS vežba](docs/AKS_vezba.md); pokreće ih korisnik.
 
 - [x] Pripremiti komande i proveriti cene, verzije i veličine VM-ova (agent)
-- [ ] Registrovati provider-e i proveriti kvotu
-- [ ] Napraviti novi ACR i poslati `todoapi:v2`
+- [x] Registrovati provider-e i proveriti kvotu
+- [x] Napraviti novi ACR i poslati `todoapi:v2`
 - [ ] AKS klaster
 - [ ] Povlačenje image-a iz ACR-a preko Managed Identity ([uloga `AcrPull`](docs/Azure_RBAC.md#primer-acr-i-aks))
 - [ ] Deploy aplikacije i provera preko `port-forward`

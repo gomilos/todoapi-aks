@@ -101,18 +101,49 @@ Ako je izlaz prazan, proveri da li je `Microsoft.Compute` iz koraka 2 `Registere
 
 ### 4. Novi ACR i slanje `todoapi:v2`
 
-Registry iz faze 3 je obrisan 2026-12-28, pa se pravi ponovo. AKS ne vidi image-e sa tvog računara, pa TodoApi mora u registry.
+**Cilj:** kopija image-a `todoapi:v2` sa tvog računara stiže u ACR, da bi AKS mogao da je preuzme. Lokalni klaster vidi image-e iz Docker Desktop-a, a AKS radi na mašinama u Azure-u i tvoj računar ne vidi.
+
+```text
+tvoj računar  -- push -->  ACR         -- pull -->  AKS
+ todoapi:v2                 todoapi:v2               podovi
+```
+
+Registry iz faze 3 je obrisan 2026-12-28, pa se prvo pravi novi, prazan. Odavde počinje naplata ACR-a:
 
 ```powershell
 az group create --name rg-acr-vezbe --location $LOC
 az acr create --resource-group rg-acr-vezbe --name $ACR --sku Basic --admin-enabled false
+```
+
+Zatim se u njega šalje image. Docker Desktop mora da radi:
+
+```powershell
 az acr login --name $ACR
 docker tag todoapi:v2 "$ACR.azurecr.io/todoapi:v2"
 docker push "$ACR.azurecr.io/todoapi:v2"
 az acr repository show-tags --name $ACR --repository todoapi -o table
 ```
 
-Očekivano: na spisku je `v2`.
+| Komanda | Šta radi | Očekivano |
+| --- | --- | --- |
+| `az group create` | Pravi grupu za registry, odvojenu od grupe za klaster | `Succeeded` |
+| `az acr create` | Pravi registry, plan Basic. `--admin-enabled false` isključuje prijavu zajedničkom lozinkom | `Succeeded` |
+| `az acr login` | Prijavljuje Docker na registry preko tvog Azure naloga; bez toga je `push` odbijen | `Login Succeeded` |
+| `docker tag` | Dodaje istom image-u drugo ime, sa adresom registry-ja. Ništa se ne kopira i ne šalje | Bez izlaza |
+| `docker push` | Šalje image u ACR | Na kraju `v2: digest: sha256:...` |
+| `az acr repository show-tags` | Proverava šta je stiglo u registry | Na spisku je `v2` |
+
+`docker tag` je potreban jer ime image-a sadrži i odredište. Bez adrese ispred imena, Docker bi `todoapi:v2` pokušao da pošalje na Docker Hub. Lokalni `todoapi:v2` ostaje kakav jeste.
+
+**Provera u portalu** (snimljeno 2026-12-29). U grupi `rg-acr-vezbe` postoji samo registry:
+
+![Azure portal: grupa rg-acr-vezbe sa jednim resursom, Container registry u regionu West Europe](images/acr-resource-group.png)
+
+U registry-ju, pod **Services > Repositories**, vidi se `todoapi` sa tagom `v2`:
+
+![Azure portal: repository todoapi sa jednim tagom v2, njegovim digest-om i tri manifesta](images/acr-repository-todoapi.png)
+
+`Manifest count` je 3 iako je tag samo jedan: `v2` pokazuje na spisak (image index), a u njemu su image za `linux/amd64` i dodatni manifest bez platforme, koji najverovatnije sadrži podatke o build-u.
 
 ## Klaster: odavde teče glavni trošak
 

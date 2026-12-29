@@ -9,6 +9,10 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| U `docs/AKS_vezba.md`, korak 4, dodate dve slike iz Azure portala (`docs/images/acr-*.png`) | Da se vidi kako izgleda uspešan rezultat i gde se u portalu proverava |
+| Napravljen novi ACR (Basic) u `rg-acr-vezbe` i u njega poslat `todoapi:v2` (korisnik); od danas se naplaćuje | AKS ne vidi lokalne image-e, pa mora da ih povuče iz registry-ja |
+| U `docs/AKS_vezba.md`, korak 4, dodati cilj, dijagram i tabela sa objašnjenjem svake komande | Iz samih komandi se nije videlo zašto image mora u ACR i čemu služi `docker tag` |
+| Registrovani provider-i za AKS i potvrđena kvota od bar 8 slobodnih vCPU-a u West Europe, preko skripte `aks-priprema.ps1` (korisnik) | Uslov za pravljenje klastera sa dva noda od po 4 vCPU |
 | Dodata skripta `scripts/aks-priprema.ps1` za korake 1–3 iz AKS vežbe, i uputstvo sa tabelom atributa i napomenama u `docs/AKS_vezba.md` | Priprema se ponavlja pre svake sesije; skripta sama čeka registraciju i proverava kvotu, a ne pravi resurse |
 | Dodat `docs/Plan_faze_4_5.md` sa celim planom, i linkovi u `Steps TODO.md`, `docs/AKS_vezba.md` i `docs/Kubernetes_osnove.md` | Da ceo plan bude u repou, a u `Steps TODO.md` samo pregled |
 | U `Steps TODO.md` dodat plan za faze 4 i 5 u tri sesije sa klasterom i četiri odluke (sesije, RBAC, testovi, automatski deploy) | Da se pre prvog troška zna redosled i šta se radi dok klaster postoji |

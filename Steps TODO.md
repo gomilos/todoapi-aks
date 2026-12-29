@@ -24,6 +24,8 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Napraviti resource group i ACR (korisnik, faza 3)
 - [ ] AKS vežba: priprema i novi ACR, koraci 1–4 (korisnik, [uputstvo](docs/AKS_vezba.md))
 - [ ] AKS vežba: klaster, deploy i brisanje istog dana, koraci 5–12 (korisnik)
+- [x] Napraviti plan za faze 4 i 5 ([tri sesije](#plan-tri-sesije-sa-klasterom))
+- [ ] Registrovati provider-e i proveriti kvotu, koraci 1–3 iz AKS vežbe, besplatno (korisnik)
 
 ## Koraci
 
@@ -482,6 +484,24 @@ Komande su u fajlu [AKS vežba](docs/AKS_vezba.md); pokreće ih korisnik.
 - [ ] RBAC sa najmanjim potrebnim pravima
 - [ ] Obrisati resurse i potvrditi da su obrisani
 
+#### Plan: tri sesije sa klasterom
+
+Ceo plan, sa fajlovima i proverama, je u fajlu [Plan za faze 4 i 5](docs/Plan_faze_4_5.md). Ovde je samo pregled.
+
+Klaster se pravi na početku svake sesije i briše istog dana. Jedna sesija od tri sata je oko 1,35 USD, a ACR između sesija oko 0,17 USD dnevno.
+
+| Deo | Sadržaj | Klaster |
+| --- | --- | --- |
+| A | Provider-i, kvota i novi ACR (koraci 1–4) | Ne |
+| B | **Sesija 1:** osnovna vežba (koraci 5–12) | Da |
+| C | Uputstvo i manifest za sesiju 2, instalacija `kubelogin`-a | Ne |
+| D | **Sesija 2:** Gateway API, pa Entra ID i Azure RBAC na namespace-u `training` | Da |
+| E | Testovi, workflow, metrika i OIDC identitet (faza 5) | Ne |
+| F | **Sesija 3:** automatski deploy sa `main` i Application Insights (faza 5) | Da |
+| G | README i brisanje `rg-acr-vezbe` | Ne |
+
+Uslov za deo B: kvota je bar 8 vCPU.
+
 #### Referenca: redosled koraka iz kursa
 
 Izvor je kurs „Kubernetes for Software Development: Moving to the Cloud“, autor Travis Thomsen, modul 4:
@@ -505,6 +525,9 @@ Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u
 
 ### Faza 5: Automatizacija i završetak
 
+Koraci su razrađeni u fajlu [Plan za faze 4 i 5](docs/Plan_faze_4_5.md), delovi E, F i G.
+
+- [ ] Mali xUnit projekat za `/health` i `/todos`
 - [ ] GitHub Actions: build, test i push u ACR
 - [ ] Prijava na Azure preko OIDC-a, bez sačuvane lozinke
 - [ ] GitHub Actions: deploy na AKS
@@ -526,3 +549,7 @@ Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u
 | 2026-12-25 | Šablon za Secret se zove `secret.yaml.example`, a ne `*.yaml` | `kubectl apply -f k8s/` ga preskače, pa ne može da pregazi pravi Secret |
 | 2026-12-26 | Gateway API na AKS-u umesto lokalne vežbe sa Ingress-om | Ingress API se više ne razvija, Ingress NGINX je povučen, a AKS prelazi na Gateway API |
 | 2026-12-28 | Za AKS dva noda `Standard_D4als_v6`, u zasebnoj grupi `rg-aks-vezbe` | Ispunjava zahteve za system node pool, jeftiniji je od `D4as_v5` i nema ograničenja za našu pretplatu; brisanje klastera ne dira ACR |
+| 2026-12-29 | Faze 4 i 5 u tri sesije sa klasterom | Odluka korisnika; svaka sesija ima jednu temu i lakše se prati, iako se klaster pravi tri puta |
+| 2026-12-29 | RBAC preko Entra ID-a i Azure RBAC-a, a ne samo Kubernetes RBAC | Uloga može da važi samo za `training`, a isti model posle koristi GitHub Actions |
+| 2026-12-29 | Mali xUnit projekat pre pipeline-a | Pipeline treba da proveri `/health` i CRUD, a testova još nema |
+| 2026-12-29 | Automatski deploy sa `main`, uz promenljivu `AKS_ENABLED` | Odluka korisnika; promenljiva preskače push i deploy dok klaster ne postoji, da workflow ne pada |

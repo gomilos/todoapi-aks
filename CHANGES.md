@@ -5,6 +5,15 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-29
+
+| Šta | Zašto |
+| --- | --- |
+| Dodata skripta `scripts/aks-priprema.ps1` za korake 1–3 iz AKS vežbe, i uputstvo sa tabelom atributa i napomenama u `docs/AKS_vezba.md` | Priprema se ponavlja pre svake sesije; skripta sama čeka registraciju i proverava kvotu, a ne pravi resurse |
+| Dodat `docs/Plan_faze_4_5.md` sa celim planom, i linkovi u `Steps TODO.md`, `docs/AKS_vezba.md` i `docs/Kubernetes_osnove.md` | Da ceo plan bude u repou, a u `Steps TODO.md` samo pregled |
+| U `Steps TODO.md` dodat plan za faze 4 i 5 u tri sesije sa klasterom i četiri odluke (sesije, RBAC, testovi, automatski deploy) | Da se pre prvog troška zna redosled i šta se radi dok klaster postoji |
+| U `docs/AKS_vezba.md`, korak 3, objašnjeno šta uraditi kad je izlaz za kvotu prazan | Provera je vratila prazan izlaz dok `Microsoft.Compute` nije registrovan |
+
 ## 2026-12-28
 
 | Šta | Zašto |

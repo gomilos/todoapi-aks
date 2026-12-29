@@ -3,6 +3,7 @@
 Praktičan podsetnik uz projekat TodoApi. Dopunjuje se kako prolazimo faze.
 Koraci su u fajlu [Steps TODO.md](../Steps%20TODO.md), a dnevnik u [CHANGES.md](../CHANGES.md).
 Pristup Azure resursima (role assignment, service principal) objašnjen je u fajlu [Azure RBAC](Azure_RBAC.md).
+Plan za AKS i automatizaciju je u fajlu [Plan za faze 4 i 5](Plan_faze_4_5.md).
 
 ## Glavna ideja
 

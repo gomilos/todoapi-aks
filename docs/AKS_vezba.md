@@ -5,6 +5,8 @@ Komande pokreće korisnik, u PowerShell-u, iz korena repoa. Javni pristup (Gatew
 
 Uloge su objašnjene u fajlu [Azure RBAC](Azure_RBAC.md#primer-acr-i-aks), a cene u [Osnovama Kubernetesa](Kubernetes_osnove.md#šta-se-naplaćuje-acr-i-aks).
 
+Ova vežba je priprema i prva od tri sesije iz [plana za faze 4 i 5](Plan_faze_4_5.md).
+
 ## Šta pravimo i koliko košta
 
 | Stavka | Izbor | Cena u USD na sat |
@@ -23,6 +25,33 @@ Uloge su objašnjene u fajlu [Azure RBAC](Azure_RBAC.md#primer-acr-i-aks), a cen
 ## Priprema
 
 Koraci 1–3 su besplatni. U koraku 4 počinje naplata ACR-a (0,1666 USD dnevno), a u koraku 5 i klastera.
+
+Korake 1–3 može da uradi i skripta [aks-priprema.ps1](../scripts/aks-priprema.ps1). Prvo je pokreni sa `-WhatIf`, što radi samo provere, pa bez toga:
+
+```powershell
+.\scripts\aks-priprema.ps1 -AcrName "<ime-acr>" -WhatIf
+.\scripts\aks-priprema.ps1 -AcrName "<ime-acr>"
+```
+
+Na kraju piše `SPREMNO` ili spisak onoga što nedostaje.
+
+| Atribut | Podrazumevano | Obavezan | Čemu služi |
+| --- | --- | --- | --- |
+| `-AcrName` | – | Da | Ime registry-ja, 5–50 malih slova i brojeva |
+| `-ResourceGroup` | `rg-aks-vezbe` | Ne | Grupa za klaster; samo se ispisuje kao `$RG` |
+| `-ClusterName` | `aks-todoapi` | Ne | Ime klastera; samo se ispisuje kao `$AKS` |
+| `-Location` | `westeurope` | Ne | Region u kom se proverava kvota |
+| `-VmFamily` | `standardDalv6Family` | Ne | Porodica VM-ova čija se kvota proverava |
+| `-RequiredVCpu` | 8 | Ne | Koliko slobodnih vCPU-a treba (2 noda × 4) |
+| `-TimeoutMinutes` | 15 | Ne | Koliko najduže čeka registraciju provider-a |
+| `-WhatIf` | Isključeno | Ne | Samo provere, bez registracije |
+
+**Dobro je da znaš:**
+
+- **Promenljive:** skripta ne može da ih ostavi u tvom terminalu, pa na kraju ispisuje `$RG`, `$AKS`, `$LOC` i `$ACR`. Kopiraj ih u terminal pre koraka 4.
+- **Sesije 2 i 3:** ako tvoj ACR još postoji, njegovo ime je zauzeto, pa piše `NIJE SPREMNO`. Ako je to jedina stavka na spisku, možeš da nastaviš, ali promenljive tada upiši ručno iz koraka 1.
+
+Ispod su isti koraci ručno.
 
 ### 1. Promenljive
 
@@ -66,7 +95,9 @@ Kvota je najveći broj vCPU-a koji pretplata sme da koristi u regionu. Vežbi tr
 az vm list-usage --location $LOC --query "[?name.value=='cores' || name.value=='standardDalv6Family'].{Naziv:localName, Zauzeto:currentValue, Limit:limit}" -o table
 ```
 
-Očekivano: u oba reda je `Limit` bar 8. Ako nije, ili se red ne pojavi, stani: bira se druga veličina ili se traži veća kvota.
+Očekivano: u oba reda je `Limit` bar 8. Ako nije, stani: bira se druga veličina ili se traži veća kvota.
+
+Ako je izlaz prazan, proveri da li je `Microsoft.Compute` iz koraka 2 `Registered`, pa ponovi komandu. Dok nije bio registrovan, upit nije vraćao ništa (viđeno 2026-12-29). Ako je registrovan, a izlaz je i dalje prazan, stani.
 
 ### 4. Novi ACR i slanje `todoapi:v2`
 

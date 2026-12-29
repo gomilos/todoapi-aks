@@ -9,6 +9,24 @@ Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **
 
 | Šta | Zašto |
 | --- | --- |
+| Obrisan ACR sa grupom `rg-acr-vezbe` (korisnik); u `docs/AKS_vezba.md` upisano šta ponoviti pre sesije 2 | Da se ne naplaćuje između sesija; image postoji lokalno, pa se novi ACR brzo popuni |
+| Završena sesija 1: `kubectl` vraćen na `docker-desktop`, podaci o AKS klasteru uklonjeni iz `kubeconfig`-a (korisnik); izlaz dodat u korak 12 | Da sledeće komande ne idu na klaster koji više ne postoji |
+| Obrisani klaster `aks-todoapi`, `rg-aks-vezbe` i `MC_` grupa, uklonjena uloga `AcrPull` (korisnik); provereno komandama koje samo čitaju. ACR ostaje | Klaster se naplaćuje po satu; ACR treba za sesije 2 i 3 |
+| U `docs/AKS_vezba.md`, koraci 11 i 12, dodate tabele komandi, tri slike i objašnjenje odakle grupa `NetworkWatcherRG` | Da se zna šta je normalno tokom brisanja i šta ostaje posle njega |
+| U `docs/AKS_vezba.md` dodate slike za Events, YAML i Secret sa objašnjenjima; vrednost Secret-a je zaklonjena | Da se vidi istorija promena, šta Kubernetes dodaje manifestu i da base64 nije enkripcija |
+| TodoApi skaliran sa 2 na 4 poda i nazad na 2 (korisnik); u korak 10 dodati izlazi, slika i objašnjenja | Proba skaliranja; pokazala je da su svi podovi na istom nodu, pa replike same ne štite od pada noda |
+| U `docs/AKS_vezba.md`, korak 9, dodat deo o odnosu Deployment, ReplicaSet i podova, sa tri slike iz portala | Da se pre skaliranja vidi ko održava broj podova i odakle oznaka u njihovim imenima |
+| U `docs/AKS_vezba.md` dodata tabela gde se u portalu vide podovi i nodovi, šest slika i objašnjenje resursa u `MC_` grupi; u korak 10 dodat `rollout status` | Da se isto stanje prepozna i u portalu i u terminalu; `rollout status` čeka da novi podovi budu spremni |
+| U `docs/AKS_vezba.md`, korak 9, objašnjeno šta znači `--context` | Sa dva klastera ista komanda može da ode na pogrešan |
+| `/health` vraća `v2` (korisnik); u korak 9 dodato kako se dokazuje da je odgovorio AKS, a ne lokalni klaster | TodoApi radi na oba klastera i vraća isti odgovor na istoj adresi |
+| U `docs/AKS_vezba.md` dodat deo „Šta imamo posle koraka 8“, sa slikama Namespaces i Workloads i objašnjenjima | Da se razlikuje šta je naše, a šta je AKS sam postavio |
+| TodoApi pokrenut na AKS-u, dva poda `1/1` (korisnik) | Korak 8: provera da isti manifesti rade i van lokalnog klastera, sa image-om iz ACR-a |
+| U `docs/AKS_vezba.md`, korak 5, dodata slika Resource visualizer-a sa objašnjenjem resursa | Da se vidi šta je Azure sam napravio uz klaster i čemu služi javna IP adresa |
+| U `docs/AKS_vezba.md`, korak 5, dodato objašnjenje kako se dodeljuje uloga `AcrPull`, sa tri slike iz portala (IAM na registry-ju i na klasteru) | Dodela je skrivena u opciji `--attach-acr`, pa se nije videlo ko dobija ulogu i kada |
+| `kubectl` povezan na AKS, oba noda `Ready` (korisnik); u korak 7 upisana greška `Permission denied` i zamenska provera uloge `AcrPull` | `az aks check-acr` na Windows-u pada zbog privremenog fajla, pre provere ACR-a |
+| U `docs/AKS_vezba.md`, koraci 6 i 7, dodate tabele sa objašnjenjem svake komande | Da se zna šta komanda menja i kakav izlaz se očekuje |
+| U `docs/AKS_vezba.md`, korak 5, dodato pet slika iz Azure portala (`docs/images/aks-*.png`) sa objašnjenjima i tabela „Šta kaže izlaz“; lični podaci su zaklonjeni | Da se vidi kako izgleda napravljen klaster i koja polja u dugačkom JSON-u su važna; repo je javan |
+| Napravljen AKS klaster `aks-todoapi` (2 noda, 1.36.6, free tier) u `rg-aks-vezbe`, korak 5 (korisnik); uloga `AcrPull` na ACR-u potvrđena | Sesija 1 iz plana; klaster se naplaćuje po satu i briše se istog dana |
 | U `docs/AKS_vezba.md`, korak 4, dodate dve slike iz Azure portala (`docs/images/acr-*.png`) | Da se vidi kako izgleda uspešan rezultat i gde se u portalu proverava |
 | Napravljen novi ACR (Basic) u `rg-acr-vezbe` i u njega poslat `todoapi:v2` (korisnik); od danas se naplaćuje | AKS ne vidi lokalne image-e, pa mora da ih povuče iz registry-ja |
 | U `docs/AKS_vezba.md`, korak 4, dodati cilj, dijagram i tabela sa objašnjenjem svake komande | Iz samih komandi se nije videlo zašto image mora u ACR i čemu služi `docker tag` |

@@ -23,9 +23,20 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [ ] Storage: `emptyDir`, PVC i ConfigMap kao fajl, lokalno ([plan](#dodatno-storage-lokalno))
 - [x] Napraviti resource group i ACR (korisnik, faza 3)
 - [x] AKS vežba: priprema i novi ACR, koraci 1–4 (korisnik, [uputstvo](docs/AKS_vezba.md))
-- [ ] AKS vežba: klaster, deploy i brisanje istog dana, koraci 5–12 (korisnik)
+- [x] AKS vežba: klaster, deploy i brisanje istog dana, koraci 5–12 (korisnik)
 - [x] Napraviti plan za faze 4 i 5 ([tri sesije](#plan-tri-sesije-sa-klasterom))
 - [x] Registrovati provider-e i proveriti kvotu, koraci 1–3 iz AKS vežbe, besplatno (korisnik)
+- [x] Napraviti AKS klaster, korak 5 (korisnik)
+- [x] Povezati `kubectl` na AKS i proveriti ulogu `AcrPull`, koraci 6–7 (korisnik)
+- [x] Deploy TodoApi na AKS, korak 8 (korisnik)
+- [x] Proveriti `/health` preko `port-forward`, korak 9 (korisnik)
+- [x] Skalirati TodoApi sa 2 na 4 poda i nazad, korak 10 (korisnik)
+- [ ] Dodati `topologySpreadConstraints` u `k8s/deployment.yaml` pre sesije 2, jer su sva četiri poda bila na istom nodu
+- [x] Obrisati AKS klaster istog dana, 2026-12-29, korak 11 (korisnik)
+- [x] Vratiti `kubectl` na `docker-desktop` i ukloniti kontekst `aks-todoapi`, korak 12 (korisnik)
+- [x] Obrisati ACR i `rg-acr-vezbe` posle sesije 1, 2026-12-29 (korisnik)
+- [ ] Pre sesije 2 napraviti novi ACR i poslati `todoapi:v2`, koraci 1 i 4 ([uputstvo](docs/AKS_vezba.md#4-novi-acr-i-slanje-todoapiv2)) (korisnik)
+- [ ] Napisati uputstvo i manifest za sesiju 2, Gateway API i Azure RBAC, bez klastera (deo C plana)
 
 ## Koraci
 
@@ -476,13 +487,13 @@ Komande su u fajlu [AKS vežba](docs/AKS_vezba.md); pokreće ih korisnik.
 - [x] Pripremiti komande i proveriti cene, verzije i veličine VM-ova (agent)
 - [x] Registrovati provider-e i proveriti kvotu
 - [x] Napraviti novi ACR i poslati `todoapi:v2`
-- [ ] AKS klaster
-- [ ] Povlačenje image-a iz ACR-a preko Managed Identity ([uloga `AcrPull`](docs/Azure_RBAC.md#primer-acr-i-aks))
-- [ ] Deploy aplikacije i provera preko `port-forward`
+- [x] AKS klaster
+- [x] Povlačenje image-a iz ACR-a preko Managed Identity ([uloga `AcrPull`](docs/Azure_RBAC.md#primer-acr-i-aks))
+- [x] Deploy aplikacije i provera preko `port-forward`
 - [ ] Javni pristup preko Gateway API-ja (`Gateway` i `HTTPRoute`), u sledećoj vežbi
-- [ ] Skaliranje
+- [x] Skaliranje
 - [ ] RBAC sa najmanjim potrebnim pravima
-- [ ] Obrisati resurse i potvrditi da su obrisani
+- [x] Obrisati resurse i potvrditi da su obrisani
 
 #### Plan: tri sesije sa klasterom
 

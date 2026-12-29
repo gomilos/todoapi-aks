@@ -452,6 +452,8 @@ Izvor: [Resource Management for Pods and Containers](https://kubernetes.io/docs/
 | Šta hoću | Komanda |
 | --- | --- |
 | Na kom sam klasteru | `kubectl config current-context` |
+| Koje klastere imam u `kubeconfig`-u | `kubectl config get-contexts` |
+| Jedna komanda na određenom klasteru, bez prebacivanja | `kubectl --context <kontekst> get pods -n training` |
 | Izlistaj node-ove | `kubectl get nodes -o wide` |
 | Vidi delove control plane-a (lokalni klaster) | `kubectl get pods -n kube-system` |
 | Primeni manifeste | `kubectl apply -f k8s/` |

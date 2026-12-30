@@ -37,6 +37,7 @@ Pojmovi, YAML primeri i komande su u [Osnovama Kubernetesa](docs/Kubernetes_osno
 - [x] Obrisati ACR i `rg-acr-vezbe` posle sesije 1, 2026-12-29 (korisnik)
 - [ ] Pre sesije 2 napraviti novi ACR i poslati `todoapi:v2`, koraci 1 i 4 ([uputstvo](docs/AKS_vezba.md#4-novi-acr-i-slanje-todoapiv2)) (korisnik)
 - [ ] Napisati uputstvo i manifest za sesiju 2, Gateway API i Azure RBAC, bez klastera (deo C plana)
+- [ ] Korak 11 u projektu `TestDevOps_2026`: manifesti, `aks-conn` i stage Deploy, bez klastera (deo E plana)
 
 ## Koraci
 
@@ -507,8 +508,8 @@ Klaster se pravi na početku svake sesije i briše istog dana. Jedna sesija od t
 | B | **Sesija 1:** osnovna vežba (koraci 5–12) | Da |
 | C | Uputstvo i manifest za sesiju 2, instalacija `kubelogin`-a | Ne |
 | D | **Sesija 2:** Gateway API, pa Entra ID i Azure RBAC na namespace-u `training` | Da |
-| E | Testovi, workflow, metrika i OIDC identitet (faza 5) | Ne |
-| F | **Sesija 3:** automatski deploy sa `main` i Application Insights (faza 5) | Da |
+| E | Projekat `TestDevOps_2026`: manifesti, konekcija `aks-conn`, stage Deploy i metrika (faza 5) | Ne |
+| F | **Sesija 3:** deploy HealthApi-ja iz Azure Pipelines i Application Insights (faza 5) | Da |
 | G | README i brisanje `rg-acr-vezbe` | Ne |
 
 Uslov za deo B: kvota je bar 8 vCPU.
@@ -536,12 +537,18 @@ Komande se ne kopiraju doslovno, jer je grana `module04` poslednji put menjana u
 
 ### Faza 5: Automatizacija i završetak
 
-Koraci su razrađeni u fajlu [Plan za faze 4 i 5](docs/Plan_faze_4_5.md), delovi E, F i G.
+Faza 5 se radi u projektu **`TestDevOps_2026`** (Azure DevOps), gde već postoji gotov CI/CD pipeline za `healthapi`: build, test i push image-a u registry. Preostaje deploy na AKS, opisan u koraku 11 plana.
 
-- [ ] Mali xUnit projekat za `/health` i `/todos`
-- [ ] GitHub Actions: build, test i push u ACR
-- [ ] Prijava na Azure preko OIDC-a, bez sačuvane lozinke
-- [ ] GitHub Actions: deploy na AKS
+- [Projekat na Azure DevOps-u](https://dev.azure.com/gomilos/TestDevOps_2026/_git/TestDevOps_2026) (traži prijavu)
+- [Plan5_Azure_DevOps_CICD.md na Azure DevOps-u](https://dev.azure.com/gomilos/TestDevOps_2026/_git/TestDevOps_2026?path=/Plan5_Azure_DevOps_CICD.md) (traži prijavu)
+- [Plan5_Azure_DevOps_CICD.md, lokalna kopija](../../Azure_Devops/TestDevOps_2026/Plan5_Azure_DevOps_CICD.md) (radi samo na lokalnom računaru)
+
+Azure DevOps zamenjuje GitHub Actions, a kroz pipeline ide HealthApi umesto TodoApi-ja. Redosled u odnosu na sesije sa klasterom je u fajlu [Plan za faze 4 i 5](docs/Plan_faze_4_5.md), delovi E, F i G.
+
+- [x] Azure Pipelines: build, test i push u ACR (HealthApi, korak 10)
+- [x] Prijava na ACR preko OIDC-a, bez sačuvane lozinke (konekcija `acr-conn`)
+- [ ] Prijava na AKS preko OIDC-a (konekcija `aks-conn`, korak 11)
+- [ ] Azure Pipelines: deploy na AKS kroz environment `prod` (korak 11)
 - [ ] Application Insights sa bar jednom sopstvenom metrikom
 - [ ] README sa dijagramom i objašnjenjem odluka
 
@@ -564,3 +571,5 @@ Koraci su razrađeni u fajlu [Plan za faze 4 i 5](docs/Plan_faze_4_5.md), delovi
 | 2026-12-29 | RBAC preko Entra ID-a i Azure RBAC-a, a ne samo Kubernetes RBAC | Uloga može da važi samo za `training`, a isti model posle koristi GitHub Actions |
 | 2026-12-29 | Mali xUnit projekat pre pipeline-a | Pipeline treba da proveri `/health` i CRUD, a testova još nema |
 | 2026-12-29 | Automatski deploy sa `main`, uz promenljivu `AKS_ENABLED` | Odluka korisnika; promenljiva preskače push i deploy dok klaster ne postoji, da workflow ne pada |
+| 2026-12-30 | Faza 5 se radi u projektu `TestDevOps_2026` (Azure DevOps) | Odluka korisnika; tamo već postoji gotov CI/CD pipeline |
+| 2026-12-30 | Azure DevOps zamenjuje GitHub Actions; ne prave se xUnit projekat za TodoApi ni `AKS_ENABLED` (menja odluke od 2026-12-29) | Odluka korisnika; pipeline za HealthApi već ima testove, a deploy se kontroliše odobrenjem na environment-u `prod` |

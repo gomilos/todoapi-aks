@@ -2,11 +2,11 @@
 
 ## Zašto ovaj plan
 
-Faze 1–3 su završene. Cilj je da TodoApi radi na AKS-u, sa javnim pristupom i najmanjim potrebnim pravima, a zatim da GitHub Actions radi build, test, push i deploy bez sačuvane lozinke.
+Faze 1–3 su završene. Cilj je da TodoApi radi na AKS-u, sa javnim pristupom i najmanjim potrebnim pravima, a zatim da Azure Pipelines radi build, test, push i deploy aplikacije HealthApi bez sačuvane lozinke.
 
-[AKS vežba](AKS_vezba.md) pokriva samo osnovnu vežbu (koraci 1–12). Za Gateway API, RBAC i celu fazu 5 uputstva još ne postoje.
+[AKS vežba](AKS_vezba.md) pokriva samo osnovnu vežbu (koraci 1–12). Za Gateway API i RBAC uputstva još ne postoje. Faza 5 se radi u projektu `TestDevOps_2026` (Azure DevOps).
 
-**Tvoje odluke:** tri sesije sa klasterom, Entra ID + Azure RBAC, mali xUnit projekat, automatski deploy sa grane `main`.
+**Tvoje odluke:** tri sesije sa klasterom, Entra ID + Azure RBAC. Od 2026-12-30 Azure DevOps zamenjuje GitHub Actions, a otpadaju xUnit projekat za TodoApi i `AKS_ENABLED`.
 
 **Ko šta radi:** agent piše fajlove, radi dry run i proverava stanje komandama koje samo čitaju. Ti pokrećeš `az` komande koje nešto menjaju, `kubectl apply`/`delete`, commit i push (ili ih izričito tražiš od agenta).
 
@@ -32,8 +32,8 @@ Faze 1–3 su završene. Cilj je da TodoApi radi na AKS-u, sa javnim pristupom i
 | B | **Sesija 1:** osnovna vežba | Da | oko 1,35 USD za 3 sata |
 | C | Pisanje uputstva za sesiju 2 | Ne | – |
 | D | **Sesija 2:** Gateway API i RBAC | Da | oko 1,35 USD + druga javna IP adresa |
-| E | Testovi, CI, metrika, OIDC | Ne | – |
-| F | **Sesija 3:** automatski deploy i Application Insights | Da | oko 1,35 USD + telemetrija |
+| E | Manifesti, `aks-conn`, stage Deploy, metrika | Ne | – |
+| F | **Sesija 3:** deploy iz Azure Pipelines i Application Insights | Da | oko 1,35 USD + telemetrija |
 | G | README i konačno brisanje | Ne | – |
 
 Ukupno oko 4–5 USD za klastere, plus ACR po danu. Budžet od 10 USD samo šalje email i ne zaustavlja potrošnju. Ako je između delova pauza duža od nekoliko dana, briše se i ACR.
@@ -70,40 +70,39 @@ Posle svakog koraka šalješ izlaz, a agent ga tumači pre sledećeg.
 
 ### E. Priprema faze 5, bez klastera
 
-- **Testovi:** `tests/TodoApi.Tests` (xUnit, `WebApplicationFactory`) za `/health`, CRUD i 404. `Program` je već `public partial`.
-- **Verzija:** `/health` sada ima upisano `v2`. Verzija će dolaziti iz build argumenta u `Dockerfile`-u, da odgovara tagu iz pipeline-a (git SHA, nikad `latest`).
-- **Metrika:** OpenTelemetry i brojač napravljenih todo stavki. Uključuje se samo kad postoji connection string, pa aplikacija lokalno radi kao i do sada. Connection string ide u Secret, uz `optional: true` u Deployment-u.
-- **Workflow** `.github/workflows/ci-cd.yml`:
-  - `build-test` na svaki push i PR
-  - `push` i `deploy` samo na push u `main`
-  - `deploy` menja image u manifestu kao korak 8 iz uputstva i čeka `rollout status`
-- **Prekidač:** promenljiva repoa `AKS_ENABLED`. Kad je `true`, svaki push na `main` radi deploy. Kad klaster ne postoji, `push` i `deploy` se preskaču umesto da padaju.
-- **OIDC:** user-assigned managed identity u `rg-acr-vezbe`, sa poverenjem samo za ovaj repo i granu `main`. Dobija `AcrPush` na ACR-u.
-- **Uputstvo:** `docs/GitHub_Actions_AKS.md`.
+Radi se u projektu `TestDevOps_2026` (Azure DevOps), na aplikaciji HealthApi. Detalji su u [planu za Azure DevOps](https://dev.azure.com/gomilos/TestDevOps_2026/_git/TestDevOps_2026?path=/Plan5_Azure_DevOps_CICD.md), korak 11 (traži prijavu).
 
-### F. Sesija 3: automatski deploy
+Već postoji: build, testovi, push u ACR preko konekcije `acr-conn` (OIDC, uloga `AcrPush`) i environment-i `dev` i `prod`.
 
-1. Klaster sa Entra ID-em i Azure RBAC-om i Application Insights resurs, u `rg-aks-vezbe`. Prethodno se registruju potrebni provider-i.
-2. Identitet pipeline-a dobija `Azure Kubernetes Service Cluster User Role` na klasteru i `RBAC Writer` samo na `training`.
-3. Ti jednom ručno primenjuješ namespace i Secret-e. Pipeline nema prava na nivou klastera i ne vidi tajne iz tvojih lokalnih fajlova.
-4. `AKS_ENABLED=true`, pa mala izmena i push na `main`. Očekivano: `/health` vraća SHA tog commit-a.
-5. Nekoliko POST zahteva i provera metrike u Application Insights-u.
-6. `AKS_ENABLED=false`, pa brisanje i potvrda.
+- **Manifesti:** folder `k8s/` za HealthApi, po uzoru na ovaj repo, sa proverom na lokalnom klasteru.
+- **Konekcija `aks-conn`:** Azure Resource Manager sa OIDC prijavom, scope samo grupa `rg-aks-vezbe`. Posle pravljenja se proverava koju ulogu je dobila.
+- **Stage Deploy:** posle stage-a Docker, samo sa grane `main`, kroz environment `prod` sa odobrenjem. Tag image-a je `$(Build.BuildId)`.
+- **Metrika:** bar jedna sopstvena metrika u HealthApi-ju, preko OpenTelemetry-ja. Uključuje se samo kad postoji connection string, koji ide u Secret.
+
+### F. Sesija 3: deploy iz pipeline-a
+
+1. Novi ACR, pa ponovo uloga `AcrPush` za `acr-conn`, jer je obrisana zajedno sa starim registry-jem.
+2. Klaster `aks-healthapi` u `rg-aks-vezbe`, sa `--attach-acr`, i Application Insights resurs. Prethodno se registruju potrebni provider-i.
+3. Ti ručno praviš Secret sa connection string-om na klasteru, da ne bude u repou ni u pipeline-u.
+4. Run na `main`: Build, pa Docker (odobrenje na `dev`), pa Deploy (odobrenje na `prod`).
+5. Mala izmena koda i novi run. Očekivano: na klasteru je image sa novim tagom.
+6. Nekoliko zahteva i provera metrike u Application Insights-u.
+7. Brisanje klastera i potvrda. Bez ACR-a i klastera run na `main` pada na stage-u Docker ili Deploy; to je očekivano.
 
 ### G. Završetak
 
 - README sa dijagramom i objašnjenjem odluka.
-- Brisanje `rg-acr-vezbe` (ACR i identitet) i konačna provera spiska grupa.
+- Brisanje `rg-acr-vezbe` (ACR) i konačna provera spiska grupa.
 
 ## Fajlovi
 
 | Fajl | Izmena |
 | --- | --- |
 | `docs/AKS_vezba.md` | Napomena da je kvota prazna dok `Compute` nije registrovan, i ispravke iz sesije 1 |
-| `docs/AKS_gateway_rbac.md`, `docs/GitHub_Actions_AKS.md`, `k8s/aks/gateway.yaml` | Novi |
-| `tests/TodoApi.Tests/`, `.github/workflows/ci-cd.yml` | Novi |
-| `src/TodoApi/Program.cs`, `TodoApi.csproj`, `Dockerfile`, `k8s/deployment.yaml` | Verzija i telemetrija |
-| `Steps TODO.md`, `CHANGES.md`, `docs/Kubernetes_osnove.md`, `README.md`, `AGENTS.md` | Napredak, odluke, novi pojmovi i komande za testove |
+| `docs/AKS_gateway_rbac.md`, `k8s/aks/gateway.yaml` | Novi |
+| `k8s/deployment.yaml` | `topologySpreadConstraints`, pre sesije 2 |
+| Projekat `TestDevOps_2026`: `k8s/`, `azure-pipelines.yml`, kod HealthApi-ja | Manifesti, stage Deploy i telemetrija |
+| `Steps TODO.md`, `CHANGES.md`, `docs/Kubernetes_osnove.md`, `README.md`, `AGENTS.md` | Napredak, odluke i novi pojmovi |
 
 U `Steps TODO.md` novi koraci se dodaju na dno liste „Sledeći korak“, a stari ostaju.
 
@@ -113,15 +112,15 @@ Iz dokumentacije (`microsoft-learn`, `context7`), ne iz sećanja:
 
 - cena druge javne IP adrese i Application Insights-a
 - tačna sintaksa za ulogu na nivou namespace-a
-- format OIDC `subject`-a i verzije GitHub akcija
+- verzija i ulazi taska `KubernetesManifest` i najmanja uloga za `aks-conn`
 - izbor paketa: `Azure.Monitor.OpenTelemetry.AspNetCore` ili noviji `Microsoft.OpenTelemetry`
 
 ## Provera
 
-- **Lokalno:** `dotnet test`, `docker build`, `/health` iz kontejnera i `kubectl apply --dry-run=server -f k8s/`. Gateway manifest se proverava kroz dry run tek na AKS-u.
+- **Lokalno:** `docker build`, `/health` iz kontejnera i `kubectl apply --dry-run=server -f k8s/`. Gateway manifest se proverava kroz dry run tek na AKS-u.
 - **Sesija 1:** oba poda `1/1` sa image-om iz ACR-a, a `/health` vraća `v2`.
 - **Sesija 2:** `/health` radi preko javne IP adrese; `Reader` ne može da skalira, `Writer` može samo u `training`.
-- **Sesija 3:** push na `main` sam menja verziju na klasteru, a metrika se vidi.
+- **Sesija 3:** run na `main`, posle odobrenja na `prod`, menja verziju na klasteru, a metrika se vidi.
 - **Posle svake sesije:** `az group list` i `az aks list` potvrđuju brisanje, a kontekst je opet `docker-desktop`.
 
 ## Prvi korak

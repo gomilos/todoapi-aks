@@ -5,6 +5,13 @@ Plan po fazama i tabela odluka su u fajlu [Steps TODO.md](Steps%20TODO.md).
 
 Ako je nešto zapelo ili smo nešto naučili, ispod tabele za taj dan ide red **Zapelo:** ili **Naučeno:**.
 
+## 2026-12-30
+
+| Šta | Zašto |
+| --- | --- |
+| Faza 5 u `Steps TODO.md` i delovi E, F i G u `docs/Plan_faze_4_5.md` usklađeni sa Azure DevOps-om; izbačeni GitHub Actions workflow, `AKS_ENABLED` i xUnit projekat za TodoApi | Azure DevOps zamenjuje GitHub Actions, a HealthApi već ima pipeline sa testovima |
+| U `Steps TODO.md`, faza 5, dodati linkovi ka projektu `TestDevOps_2026` (Azure DevOps) i fajlu `Plan5_Azure_DevOps_CICD.md`; upisana odluka | Faza 5 se radi tamo, jer već postoji gotov CI/CD pipeline |
+
 ## 2026-12-29
 
 | Šta | Zašto |
